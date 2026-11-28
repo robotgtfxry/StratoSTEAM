@@ -43,6 +43,7 @@ class CameraService extends ChangeNotifier {
   bool recording = true;   // kamera startuje z nagrywaniem
   bool photoLoading = false;
   bool? lastPhotoOk;
+  String? lastPhotoError;   // dlaczego się nie udało (np. zły klucz API)
   bool recLoading = false;
 
   Uint8List? latestPhoto;
@@ -130,6 +131,7 @@ class CameraService extends ChangeNotifier {
   Future<void> requestPhoto() async {
     photoLoading = true;
     lastPhotoOk = null;
+    lastPhotoError = null;
     notifyListeners();
     try {
       final r = await http
@@ -139,8 +141,15 @@ class CameraService extends ChangeNotifier {
           )
           .timeout(const Duration(seconds: 5));
       lastPhotoOk = r.statusCode == 202;
+      lastPhotoError = switch (r.statusCode) {
+        202 => null,
+        401 || 422 => 'Zły klucz API — wpisz go w Ustawieniach',
+        404 => 'Serwer nie zna tej funkcji — zły adres serwera?',
+        _ => 'Serwer odpowiedział ${r.statusCode}',
+      };
     } catch (_) {
       lastPhotoOk = false;
+      lastPhotoError = 'Brak połączenia z serwerem — sprawdź adres i internet';
     } finally {
       photoLoading = false;
       notifyListeners();

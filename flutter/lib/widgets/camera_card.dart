@@ -98,7 +98,7 @@ class CameraCard extends StatelessWidget {
                 child: Text(
                   cam.lastPhotoOk!
                       ? 'Żądanie wysłane — zdjęcie dotrze za ok. 1 min'
-                      : 'Błąd wysyłania żądania',
+                      : (cam.lastPhotoError ?? 'Błąd wysyłania żądania'),
                   style: TextStyle(
                     color: cam.lastPhotoOk!
                         ? Colors.white38
