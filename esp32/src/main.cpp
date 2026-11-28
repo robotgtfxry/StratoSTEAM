@@ -60,7 +60,9 @@
 #define BEACON_INTERVAL_MS     5000     // interwał beacona (=ESP_SEND_INTERVAL_S RPi5)
 #define IMG_MAX_BYTES          16384
 #define IMG_DATA               240      // bajtów obrazu w pakiecie (+4 nagłówka)
-#define IMG_ROUND_MS           14000    // najdłuższa seria bez beacona
+// Telemetria ma pierwszeństwo: seria zdjęcia najwyżej 8 s, potem zawsze beacon —
+// przerwa w danych wynosi najwyżej jeden pominięty beacon.
+#define IMG_ROUND_MS           8000
 #define IMG_GAP_MS             4500     // okno na komendy z ziemi między seriami
 #define SHUTDOWN_WAIT_MS       20000
 #define RPI_AUTO_RESTART_MS    1800000UL
