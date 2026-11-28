@@ -105,6 +105,7 @@ struct RpiData {
     bool  ecValid = false;
     int   ecOk = 0, ecRec = 0;
     long  ecFrames = 0, ecFreeMb = 0;
+    int   rpId = -1, rpRec = 0;   // harmonogram filmu: numer i czy film się nagrywa
     bool  fresh = false;
 } rpi;
 
@@ -325,6 +326,9 @@ void parseRpiLine(const String& line) {
     rpi.dskf = doc["dskf"] | 0.0f;
     rpi.hfdb = doc["hfdb"] | -999.0f;
 
+    JsonArrayConst rp = doc["rp"];
+    if (!rp.isNull() && rp.size() >= 2) { rpi.rpId = rp[0] | -1; rpi.rpRec = rp[1] | 0; }
+
     // Status ESP32-CAM: "ec":[ok, rec, klatki, wolne MB]
     JsonArrayConst ec = doc["ec"];
     if (!ec.isNull() && ec.size() >= 4) {
@@ -498,7 +502,7 @@ bool gpsFix() {
 // ── Beacon TX ─────────────────────────────────────────────────────────────────
 // Format kompaktowy — dekoduje go rpi-ground/beacon.py (zmieniaj oba razem!):
 //   p [lat,lon,alt,sat,fix]  e [temp,hum,pres,p2,alt2]  i [roll,pit,yaw,ax,ay,az]
-//   b [vbat,imA,tcpu]  d [dsku,dskf]  h hfdb  c [ok,rec,klatki,MB]
+//   r [nr harmonogramu filmu, nagrywa]  b [vbat,imA,tcpu]  d [dsku,dskf]  h hfdb  c [ok,rec,klatki,MB]
 //   q [id, pakiety, bajty, crc] zdjęcie gotowe do odbioru
 //   g [widoczne, maxSNR, zdania ok, zdania złe]
 //   x 1 = część pól pominięta, żeby zmieścić się w LORA_MAX_PAYLOAD
@@ -570,6 +574,10 @@ void sendBeacon() {
         JsonArray d = doc["d"].to<JsonArray>();
         d.add(rnd(rpi.dsku, 10));   d.add(rnd(rpi.dskf, 10));
         if (rpi.hfdb > -999.0f) doc["h"] = rnd(rpi.hfdb, 10);
+        if (rpi.rpId >= 0) {                  // potwierdzenie harmonogramu filmu
+            JsonArray r = doc["r"].to<JsonArray>();
+            r.add(rpi.rpId);  r.add(rpi.rpRec);
+        }
         if (rpi.ecValid) {
             JsonArray c = doc["c"].to<JsonArray>();
             c.add(rpi.ecOk);  c.add(rpi.ecRec);  c.add(rpi.ecFrames);  c.add(rpi.ecFreeMb);
@@ -667,6 +675,13 @@ void handleIncoming() {
         bool on = doc["on"] | false;
         Serial.printf("[ESP32] flight on=%d → RPi\n", on);
         sendToRpi(String("{\"cmd\":\"flight\",\"on\":") + (on ? "true" : "false") + "}");
+        return;
+    }
+
+    // harmonogram filmu z aplikacji — RPi go zapisze i wykonuje sama
+    if (strcmp(cmd, "rec_plan") == 0) {
+        Serial.printf("[ESP32] harmonogram filmu → RPi\n");
+        sendToRpi(raw);
         return;
     }
 

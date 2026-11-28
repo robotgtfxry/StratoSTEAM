@@ -2,6 +2,7 @@
 import 'dart:ui' show FontFeature;
 import 'package:provider/provider.dart';
 import '../services/camera_service.dart';
+import '../services/mission_service.dart';
 import 'pin_dialog.dart';
 
 class CameraCard extends StatelessWidget {
@@ -38,6 +39,9 @@ class CameraCard extends StatelessWidget {
             // Toggle nagrywania
             _RecToggle(cam: cam),
           ]),
+          const SizedBox(height: 14),
+
+          _PlanSection(cam: cam),
           const SizedBox(height: 14),
 
           // â”€â”€ Licznik pamięci â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
@@ -372,6 +376,178 @@ class _Gallery extends StatelessWidget {
               },
             ),
           ),
+        ],
+      );
+}
+
+// Harmonogram filmu — balon wykonuje go sam, także bez łączności
+
+class _PlanSection extends StatelessWidget {
+  final CameraService cam;
+  const _PlanSection({required this.cam});
+
+  @override
+  Widget build(BuildContext context) {
+    final rp = context.watch<MissionService>().info?.rp;
+    final plan = cam.plan;
+    final (status, color) = plan == null
+        ? ('Domyślnie: nagrywa cały czas', Colors.white38)
+        : rp == null
+            ? ('Brak potwierdzenia z balonu', Colors.orangeAccent)
+            : rp[0] == plan.id
+                ? ('Balon potwierdził ✓  •  film teraz: ${rp.length > 1 && rp[1] == 1 ? 'nagrywa' : 'stoi'}',
+                    Colors.greenAccent)
+                : ('Czeka na potwierdzenie z balonu (balon ma #${rp[0]})', Colors.orangeAccent);
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.03),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: Colors.white12),
+      ),
+      child: Row(children: [
+        const Icon(Icons.schedule, color: Colors.white38, size: 18),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(plan == null ? 'Harmonogram filmu' : 'Harmonogram filmu #${plan.id}',
+                style: const TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.bold)),
+            if (plan != null)
+              Text(plan.summary, style: const TextStyle(color: Colors.white54, fontSize: 11)),
+            Text(status, style: TextStyle(color: color, fontSize: 11)),
+          ]),
+        ),
+        TextButton(
+          onPressed: () async {
+            if (!await requirePin(context)) return;
+            if (!context.mounted) return;
+            final res = await showDialog<(bool, List<(double, double?)>)>(
+                context: context, builder: (_) => _PlanDialog(plan: plan));
+            if (res == null || !context.mounted) return;
+            final err = await cam.savePlan(res.$1, res.$2);
+            if (!context.mounted) return;
+            ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+              content: Text(err ?? 'Harmonogram wysłany — balon potwierdzi go w beaconie'),
+              backgroundColor: err == null ? Colors.green[800] : Colors.red[800],
+            ));
+          },
+          child: const Text('Edytuj'),
+        ),
+      ]),
+    );
+  }
+}
+
+class _PlanDialog extends StatefulWidget {
+  final RecPlan? plan;
+  const _PlanDialog({required this.plan});
+
+  @override
+  State<_PlanDialog> createState() => _PlanDialogState();
+}
+
+class _PlanDialogState extends State<_PlanDialog> {
+  late bool _pre;
+  final List<(TextEditingController, TextEditingController)> _rows = [];
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _pre = widget.plan?.pre ?? true;
+    for (final (a, b) in widget.plan?.windows ?? const <(double, double?)>[(0.0, null)]) {
+      _add(RecPlan.fmt(a), b == null ? '' : RecPlan.fmt(b));
+    }
+  }
+
+  void _add([String a = '', String b = '']) =>
+      _rows.add((TextEditingController(text: a), TextEditingController(text: b)));
+
+  @override
+  void dispose() {
+    for (final (a, b) in _rows) {
+      a.dispose();
+      b.dispose();
+    }
+    super.dispose();
+  }
+
+  void _save() {
+    final out = <(double, double?)>[];
+    for (final (ca, cb) in _rows) {
+      final a = double.tryParse(ca.text.replaceAll(',', '.'));
+      final bText = cb.text.trim();
+      final b = bText.isEmpty ? null : double.tryParse(bText.replaceAll(',', '.'));
+      if (a == null || a < 0 || (bText.isNotEmpty && (b == null || b <= a)) || (b ?? 0) > 1440) {
+        setState(() => _error = 'Każde okno: „od” ≥ 0, „do” większe od „od” (puste = do końca)');
+        return;
+      }
+      out.add((a, b));
+    }
+    if (out.length > 10) {
+      setState(() => _error = 'Najwyżej 10 okien');
+      return;
+    }
+    Navigator.pop(context, (_pre, out));
+  }
+
+  Widget _num(TextEditingController c, String label) => Expanded(
+        child: TextField(
+          controller: c,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          style: const TextStyle(color: Colors.white),
+          decoration: InputDecoration(
+            labelText: label,
+            isDense: true,
+            labelStyle: const TextStyle(color: Colors.white38, fontSize: 12),
+          ),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        backgroundColor: const Color(0xFF161B22),
+        title: const Text('Harmonogram filmu', style: TextStyle(color: Colors.white)),
+        content: SizedBox(
+          width: 360,
+          child: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: _pre,
+                onChanged: (v) => setState(() => _pre = v),
+                title: const Text('Nagrywaj przed startem', style: TextStyle(color: Colors.white70)),
+              ),
+              const Text('Okna nagrywania w locie, w minutach od START (T+).\nPuste „do” = do końca lotu.',
+                  style: TextStyle(color: Colors.white38, fontSize: 11)),
+              const SizedBox(height: 6),
+              for (var i = 0; i < _rows.length; i++)
+                Row(children: [
+                  _num(_rows[i].$1, 'od T+ min'),
+                  const SizedBox(width: 10),
+                  _num(_rows[i].$2, 'do T+ min'),
+                  IconButton(
+                    icon: const Icon(Icons.delete_outline, color: Colors.white38, size: 20),
+                    onPressed: () => setState(() => _rows.removeAt(i)),
+                  ),
+                ]),
+              if (_rows.length < 10)
+                TextButton.icon(
+                  onPressed: () => setState(_add),
+                  icon: const Icon(Icons.add, size: 18),
+                  label: const Text('Dodaj okno'),
+                ),
+              if (_rows.isEmpty)
+                const Text('Bez okien film w locie nie nagrywa się wcale.',
+                    style: TextStyle(color: Colors.orangeAccent, fontSize: 11)),
+              if (_error != null)
+                Text(_error!, style: const TextStyle(color: Colors.redAccent, fontSize: 11)),
+            ]),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Anuluj')),
+          TextButton(onPressed: _save, child: const Text('Wyślij do balonu')),
         ],
       );
 }

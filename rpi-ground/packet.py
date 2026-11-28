@@ -43,6 +43,12 @@ def build_callsign_command(cs: str) -> bytes:
     return json.dumps({"cmd": "cs", "v": cs}, separators=(",", ":")).encode()
 
 
+def build_rec_plan_command(plan: dict) -> bytes:
+    """Harmonogram filmu: okna w minutach od startu, RPi balonu wykonuje go sama."""
+    return json.dumps({"cmd": "rec_plan", "id": plan["id"], "pre": int(bool(plan["pre"])),
+                       "w": plan["w"]}, separators=(",", ":")).encode()
+
+
 def build_flight_command(on: bool) -> bytes:
     return json.dumps({"cmd": "flight", "on": on}, separators=(",", ":")).encode()
 

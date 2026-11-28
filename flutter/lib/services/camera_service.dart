@@ -5,6 +5,38 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'settings_service.dart';
 
+/// Harmonogram filmu: okna w minutach od startu (T+); do == null → do końca lotu.
+class RecPlan {
+  final int id;
+  final bool pre; // nagrywać przed startem
+  final List<(double, double?)> windows;
+  const RecPlan(this.id, this.pre, this.windows);
+
+  static RecPlan? fromJson(Map<String, dynamic>? j) {
+    if (j == null) return null;
+    return RecPlan(
+      (j['id'] as num).toInt(),
+      j['pre'] == true,
+      [
+        for (final w in (j['w'] as List))
+          ((w[0] as num).toDouble(), (w[1] as num?)?.toDouble())
+      ],
+    );
+  }
+
+  static String fmt(double m) =>
+      m == m.roundToDouble() ? m.toInt().toString() : m.toStringAsFixed(1);
+
+  String get summary {
+    final parts = [
+      for (final (a, b) in windows)
+        b == null ? 'od T+${fmt(a)} min do końca' : 'T+${fmt(a)}–${fmt(b)} min'
+    ];
+    return '${pre ? 'nagrywa' : 'nie nagrywa'} przed startem; w locie: '
+        '${parts.isEmpty ? 'wcale' : parts.join(', ')}';
+  }
+}
+
 class CameraService extends ChangeNotifier {
   final SettingsService _settings;
 
@@ -16,6 +48,52 @@ class CameraService extends ChangeNotifier {
   Uint8List? latestPhoto;
   DateTime? latestPhotoTs;
   int _latestId = -1;
+
+  /// Harmonogram filmu zapisany na serwerze (balon potwierdza numer w beaconie).
+  RecPlan? plan;
+
+  /// Wysyła nowy harmonogram. Zwraca komunikat błędu albo null.
+  Future<String?> savePlan(bool pre, List<(double, double?)> windows) async {
+    try {
+      final r = await http
+          .post(
+            Uri.parse('${_settings.serverUrl}/api/camera/plan'),
+            headers: _headers,
+            body: jsonEncode({
+              'pre': pre,
+              'w': [for (final (a, b) in windows) [a, b]],
+            }),
+          )
+          .timeout(const Duration(seconds: 5));
+      if (r.statusCode != 202) {
+        try {
+          return '${jsonDecode(utf8.decode(r.bodyBytes))['detail']}';
+        } catch (_) {
+          return 'Serwer odpowiedział ${r.statusCode}';
+        }
+      }
+      plan = RecPlan.fromJson(jsonDecode(r.body)['plan'] as Map<String, dynamic>);
+      notifyListeners();
+      return null;
+    } catch (_) {
+      return 'Brak połączenia z serwerem';
+    }
+  }
+
+  Future<void> _fetchPlan() async {
+    try {
+      final r = await http
+          .get(Uri.parse('${_settings.serverUrl}/api/camera/plan'), headers: photoHeaders)
+          .timeout(const Duration(seconds: 5));
+      if (r.statusCode == 200) {
+        final p = RecPlan.fromJson(jsonDecode(r.body)['plan'] as Map<String, dynamic>?);
+        if (p?.id != plan?.id) {
+          plan = p;
+          notifyListeners();
+        }
+      }
+    } catch (_) {}
+  }
 
   /// Zapisane zdjęcia, od najnowszego (klucz = czas zdjęcia w sekundach).
   List<int> photos = [];
@@ -37,8 +115,10 @@ class CameraService extends ChangeNotifier {
     _storagePollTimer = Timer.periodic(const Duration(seconds: 10), (_) {
       _fetchStorage();
       _fetchPhotos();
+      _fetchPlan();
     });
     _fetchPhotos();
+    _fetchPlan();
   }
 
   Map<String, String> get _headers => {

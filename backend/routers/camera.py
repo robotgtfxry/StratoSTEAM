@@ -10,6 +10,7 @@ Camera routes:
   GET  /api/camera/photos/{key}   — jedno zdjęcie
 """
 import base64
+import json
 import logging
 import os
 import time
@@ -170,6 +171,50 @@ async def get_photo(key: int, _: None = Depends(_verify_key)):
     except OSError:
         raise HTTPException(status_code=404, detail="No such photo")
     return Response(blob, media_type="image/webp" if blob[:4] == b"RIFF" else "image/jpeg")
+
+
+# ── Harmonogram nagrywania (wykonuje RPi balonu) ─────────────────────────────
+
+PLAN_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "rec_plan.json")
+
+
+class PlanIn(BaseModel):
+    pre: bool = True                            # nagrywać przed startem
+    w: list[list[float | None]] = [[0, None]]   # okna [od, do] w minutach od startu; do=None → do końca
+
+
+def _load_plan() -> dict | None:
+    try:
+        with open(PLAN_PATH, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
+@router.post("/plan", status_code=status.HTTP_202_ACCEPTED)
+async def set_plan(body: PlanIn, _: None = Depends(_verify_key)):
+    if len(body.w) > 10:
+        raise HTTPException(status_code=422, detail="Najwyżej 10 okien")
+    windows = []
+    for w in body.w:
+        if len(w) != 2 or w[0] is None:
+            raise HTTPException(status_code=422, detail="Okno to [od, do] w minutach")
+        a, b = round(float(w[0]), 1), None if w[1] is None else round(float(w[1]), 1)
+        if not 0 <= a <= 1440 or (b is not None and not a < b <= 1440):
+            raise HTTPException(status_code=422, detail=f"Złe okno {w}: 0 ≤ od < do ≤ 1440 min")
+        windows.append([a, b])
+    windows.sort(key=lambda x: x[0])
+    old = _load_plan()
+    plan = {"id": (old["id"] % 999 + 1) if old else 1, "pre": body.pre, "w": windows}
+    with open(PLAN_PATH + ".tmp", "w", encoding="utf-8") as f:
+        json.dump(plan, f)
+    os.replace(PLAN_PATH + ".tmp", PLAN_PATH)
+    return {"plan": plan}
+
+
+@router.get("/plan")
+async def get_plan(_: None = Depends(_verify_key)):
+    return {"plan": _load_plan()}
 
 
 # ── Disk storage ──────────────────────────────────────────────────────────────

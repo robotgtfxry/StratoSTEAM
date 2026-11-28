@@ -181,7 +181,8 @@ class CameraModule:
         except TypeError:
             enc = H264Encoder(self._bitrate)
         self._out = SegmentOutput(self._record_dir, self._segment_s, self._min_free_gb)
-        self._cam.start_recording(enc, self._out)
+        # tylko koder — kamera działa dalej, więc zdjęcia przez LoRa i podgląd nie znikają
+        self._cam.start_encoder(enc, self._out)
         self._recording = True
         log.info("Recording: kawałki po %d s, bitrate=%.1f Mbps", self._segment_s, self._bitrate / 1e6)
         return True
@@ -189,7 +190,7 @@ class CameraModule:
     def stop_recording(self) -> None:
         if not self._cam or not self._recording:
             return
-        self._cam.stop_recording()
+        self._cam.stop_encoder()
         self._recording = False
         log.info("Recording stopped")
 

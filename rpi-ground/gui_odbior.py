@@ -75,7 +75,7 @@ def demo_state(t0: float = time.time()) -> dict:
                  "fix": 1, "vbe": 7.41, "vbat": 7.38, "imA": 812, "tcpu": 66, "temp": -38.2, "hum": 14.1,
                  "pres": 421.7, "p2": 421.2, "alt2": 6712, "roll": 4.2, "pit": -2.8, "yaw": 0,
                  "ax": 0.1, "ay": 0.7, "az": 9.8, "dsku": 17.2, "dskf": 11.4,
-                 "ec": [1, 1, 18234, 24310]},
+                 "ec": [1, 1, 18234, 24310], "rp_id": 2, "rp_rec": 1},
     }
 
 
@@ -488,7 +488,8 @@ class App(tk.Tk):
             ("imu", "Orientacja", [("roll", "Roll"), ("pit", "Pitch"), ("yaw", "Yaw"),
                                    ("g", "Przeciążenie"), ("seq", "Nr pakietu")]),
             ("cam", "Kamery i dysk", [("ok", "ESP32-CAM"), ("rec", "Nagrywanie"), ("fr", "Klatki"),
-                                      ("sd", "Karta SD wolne"), ("dsk", "Dysk RPi wolne")]),
+                                      ("sd", "Karta SD wolne"), ("dsk", "Dysk RPi wolne"),
+                                      ("film", "Film RPi")]),
             ("stn", "Stacja", [("svc", "Usługa"), ("up", "Działa od"), ("clk", "Zegar"), ("cut", "Pakiet skrócony")]),
         ]
         self._c: dict[str, Card] = {}
@@ -601,6 +602,11 @@ class App(tk.Tk):
                 c.set(k, "—")
         free = p.get("dskf")
         c.set("dsk", fmt(free, "GB"), BAD if free is not None and free < 2 else FG)
+        if "rp_id" in p:
+            c.set("film", f"{'nagrywa' if p.get('rp_rec') else 'stoi'} (plan #{p['rp_id']})",
+                  OK if p.get("rp_rec") else WARN)
+        else:
+            c.set("film", "—")
 
         n = self._c["stn"]
         n.set("svc", "działa" if alive else "STOP", OK if alive else BAD)

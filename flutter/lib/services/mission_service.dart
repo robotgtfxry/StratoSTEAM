@@ -11,6 +11,7 @@ class MissionInfo {
   final double? alt, vs, maxAlt;
   final String? src;
   final bool auto; // automatyczne zdjęcia
+  final List<int>? rp; // [nr harmonogramu filmu w balonie, film nagrywa 0/1]
   final String? cs; // znak, którym sonda nadaje (z beaconu)
   final double? tcpu; // temperatura procesora RPi balonu
   final double? rxAge; // ile sekund temu stacja odebrała pakiet z balonu
@@ -26,6 +27,7 @@ class MissionInfo {
     required this.maxAlt,
     required this.src,
     required this.auto,
+    required this.rp,
     required this.cs,
     required this.tcpu,
     required this.rxAge,
@@ -44,6 +46,7 @@ class MissionInfo {
         maxAlt: _num(j['max_alt']),
         src: j['src'] as String?,
         auto: j['auto'] == true,
+        rp: (j['rp'] as List?)?.whereType<num>().map((e) => e.toInt()).toList(),
         cs: j['cs'] as String?,
         tcpu: _num(j['tcpu']),
         rxAge: _num(j['rx_age']),

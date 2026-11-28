@@ -70,6 +70,12 @@ class LocalFeed:
         return self._state["last_rx"]
 
     @property
+    def rec_plan(self) -> list | None:
+        """[nr harmonogramu filmu, nagrywa 0/1] z ostatniego beaconu."""
+        last = self._state["last"] or {}
+        return [last["rp_id"], last.get("rp_rec")] if "rp_id" in last else None
+
+    @property
     def callsign(self) -> str | None:
         """Znak wywoławczy z ostatniego beaconu sondy."""
         return (self._state["last"] or {}).get("cs")

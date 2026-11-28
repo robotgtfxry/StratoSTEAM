@@ -34,6 +34,8 @@ def expand_beacon(packet: dict) -> dict:
         flat["hfdb"] = flat.pop("h")
     if "c" in flat:
         flat["ec"] = flat.pop("c")
+    if isinstance(flat.get("r"), list) and len(flat["r"]) >= 2:     # harmonogram filmu
+        flat["rp_id"], flat["rp_rec"] = flat.pop("r")[:2]
     return flat
 
 

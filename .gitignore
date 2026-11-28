@@ -33,6 +33,7 @@ Thumbs.db
 # Zdjęcia zapisane przez backend
 backend/photos/
 backend/callsign.json
+backend/rec_plan.json
 
 # Klucze prywatne (lokalna kopia, NIGDY do repo)
 klucze/

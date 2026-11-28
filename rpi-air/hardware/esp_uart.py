@@ -85,7 +85,8 @@ class EspUartSender:
              disk_used_gb: float = 0.0, disk_free_gb: float = 0.0,
              hf_dbfs: float | None = None,
              espcam_status: list | None = None,
-             cpu_temp_c: float | None = None) -> None:
+             cpu_temp_c: float | None = None,
+             rec_plan: list | None = None) -> None:
         payload = {
             "temp": bme.temperature_c,
             "hum":  bme.humidity_pct,
@@ -107,6 +108,8 @@ class EspUartSender:
             payload["hfdb"] = hf_dbfs
         if cpu_temp_c is not None:
             payload["tcpu"] = cpu_temp_c
+        if rec_plan is not None:              # [nr harmonogramu, film nagrywa 0/1]
+            payload["rp"] = rec_plan
         # espcam_status: [ok, rec, frames, free_mb] — jedna kamera ESP32-CAM
         if espcam_status:
             payload["ec"] = espcam_status

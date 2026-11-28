@@ -83,6 +83,8 @@ CAM_PHOTO_BY_SF = {
 # Istnieje w trakcie lotu (komenda START ze stacji) → ostrość na stałe na nieskończoność.
 # Bez niego działa autofokus. Plik, żeby restart RPi w locie tego nie zmienił.
 FLIGHT_FLAG        = "/home/admin/.stratosteam-lot"
+# Harmonogram nagrywania filmu z aplikacji (rec_plan.py)
+REC_PLAN_PATH      = "/home/admin/.stratosteam-plan.json"
 
 # Dziennik lotu na karcie (CSV + JSONL) — wszystko, także bez łączności z ziemią
 FLIGHT_LOG_DIR     = "/home/admin/stratosteam-logi"

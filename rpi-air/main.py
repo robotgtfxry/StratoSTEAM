@@ -17,7 +17,7 @@ from config import (
     ESP_UART_PORT, ESP_UART_BAUD, ESP_USB_ENABLED, ESP_SEND_INTERVAL_S,
     CAM_RECORD_DIR, CAM_PHOTO_BY_SF, FLIGHT_FLAG, PREVIEW_PORT,
     CAM_RECORD_W, CAM_RECORD_H, CAM_RECORD_FPS, CAM_RECORD_BITRATE,
-    CAM_SEGMENT_S, CAM_MIN_FREE_GB, FLIGHT_LOG_DIR, LOG_INTERVAL_S,
+    CAM_SEGMENT_S, CAM_MIN_FREE_GB, FLIGHT_LOG_DIR, LOG_INTERVAL_S, REC_PLAN_PATH,
     SDR_ENABLED, SDR_TARGET_FREQ, SDR_SAMPLE_RATE, SDR_GAIN,
     SDR_FREQ_CORRECTION, SDR_MEASURE_INTERVAL_S, SDR_NUM_SAMPLES, SDR_BIN_WINDOW,
 )
@@ -27,6 +27,7 @@ from sensors import (
     Bme280Data, Ms5611Data, Bno085Data, Ina219Data,
 )
 from flight_logger import FlightLogger
+import rec_plan
 from hardware import PowerSignal, EspUartSender, CameraModule, SdrReceiver, EspCamPower, EspCamMonitor, \
     start_preview_server
 
@@ -186,6 +187,8 @@ def main():
     cam  = CameraModule(CAM_RECORD_DIR, CAM_RECORD_W, CAM_RECORD_H, CAM_RECORD_FPS, CAM_RECORD_BITRATE,
                         CAM_SEGMENT_S, CAM_MIN_FREE_GB)
     flog = FlightLogger(FLIGHT_LOG_DIR)
+    plan = rec_plan.RecPlan(REC_PLAN_PATH, FLIGHT_FLAG)
+    rec_override: bool | None = None    # ręczne Zatrzymaj/Wznów z aplikacji — do nowego planu
     sdr  = SdrReceiver(
         target_freq_hz  = SDR_TARGET_FREQ,
         sample_rate     = SDR_SAMPLE_RATE,
@@ -198,9 +201,7 @@ def main():
     if cam.available and PREVIEW_PORT:
         start_preview_server(cam, PREVIEW_PORT)
 
-    # Start recording immediately on boot if camera is available
-    if cam.available:
-        cam.start_recording()
+    # Film rusza (albo nie) według harmonogramu w pętli poniżej
 
     last_send       = 0.0
     last_log        = 0.0
@@ -267,20 +268,22 @@ def main():
 
                 elif c == "flight":
                     on = bool(cmd.get("on", False))
-                    try:
-                        if on:
-                            open(FLIGHT_FLAG, "w").close()
-                        elif os.path.exists(FLIGHT_FLAG):
-                            os.remove(FLIGHT_FLAG)
-                    except OSError as exc:
-                        log.warning("flaga lotu: %s", exc)
+                    if on:
+                        plan.flight_start(gps.get("t") if now - gps_rx < 5 else None)
+                    else:
+                        plan.flight_end()
                     cam.set_flight(on)
 
-                elif c == "cam_rec" and cam.available:
-                    if cmd.get("on", False):
-                        cam.start_recording()
+                elif c == "cam_rec":
+                    rec_override = bool(cmd.get("on", False))
+                    log.info("Film ręcznie: %s (do następnego harmonogramu)", "włącz" if rec_override else "wyłącz")
+
+                elif c == "rec_plan":
+                    if (new := rec_plan.validate(cmd)) is not None:
+                        plan.set(new)
+                        rec_override = None
                     else:
-                        cam.stop_recording()
+                        log.warning("Zły harmonogram filmu: %s", cmd)
 
                 elif c == "espcam_pwr":
                     espcam.set(bool(cmd.get("on", False)))
@@ -315,6 +318,11 @@ def main():
             # ── Czujniki co sekundę: dziennik lotu, co 5 s także do ESP32 ─────
             if now - last_log >= LOG_INTERVAL_S:
                 last_log = now
+                # harmonogram filmu (albo ręczne Zatrzymaj/Wznów z aplikacji)
+                gps_t = gps.get("t") if now - gps_rx < 5 else None
+                want = rec_override if rec_override is not None else plan.should_record(plan.elapsed(gps_t))
+                if cam.available and want != cam.is_recording:
+                    cam.start_recording() if want else cam.stop_recording()
                 bme_d    = bme.read()
                 ms_d     = ms.read()
                 imu_d    = imu.read()
@@ -335,7 +343,8 @@ def main():
                 if now - last_send >= ESP_SEND_INTERVAL_S:
                     esp.send(bme_d, ms_d, imu_d, pwr_d,
                              disk_used_gb=disk_used, disk_free_gb=disk_free,
-                             hf_dbfs=last_hf_dbfs, espcam_status=ec, cpu_temp_c=tcpu)
+                             hf_dbfs=last_hf_dbfs, espcam_status=ec, cpu_temp_c=tcpu,
+                             rec_plan=[plan.plan["id"], int(cam.video_file is not None)])
                     log.info(
                         "→ESP32 temp=%.1f°C alt2=%.0fm vbat=%.2fV",
                         bme_d.temperature_c, ms_d.altitude_m, pwr_d.voltage_v,
