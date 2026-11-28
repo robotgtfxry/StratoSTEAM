@@ -51,14 +51,55 @@ logging.basicConfig(
 log = logging.getLogger("air")
 
 
-class _MissingSensor:
-    """Zastępuje czujnik, którego nie udało się zainicjalizować — zwraca wartości domyślne."""
+class Sensor:
+    """
+    Czujnik odporny na rozłączenie. Moduły połykają błędy I2C i zwracają same zera — to
+    traktujemy jako brak odczytu (ok=False, w dzienniku puste pola). Po FAIL_LIMIT złych
+    odczytach z rzędu albo gdy czujnik nie wstał przy starcie, co RETRY_S próbuje go wykryć
+    i skonfigurować od nowa (np. INA226 po zaniku zasilania traci konfigurację).
+    """
+    RETRY_S = 30
+    FAIL_LIMIT = 5
 
-    def __init__(self, data_cls):
-        self._data_cls = data_cls
+    def __init__(self, name: str, factory, data_cls):
+        self.name, self._factory, self._data_cls = name, factory, data_cls
+        self._dev = None
+        self._fails = 0
+        self._next_try = 0.0
+        self.ok = False
+        self._connect(first=True)
+
+    def _connect(self, first: bool = False) -> None:
+        self._next_try = time.monotonic() + self.RETRY_S
+        try:
+            self._dev = self._factory()
+            self._fails = 0
+            log.info("%s: OK", self.name) if first else log.warning("%s: wykryty ponownie", self.name)
+        except Exception as exc:
+            self._dev = None
+            if first:
+                log.error("%s: init failed (%s) — ponawiam co %d s", self.name, exc, self.RETRY_S)
 
     def read(self):
-        return self._data_cls()
+        if self._dev is None and time.monotonic() >= self._next_try:
+            self._connect()
+        data = None
+        if self._dev is not None:
+            try:
+                data = self._dev.read()
+            except Exception as exc:
+                log.debug("%s: %s", self.name, exc)
+        empty = self._data_cls()
+        self.ok = data is not None and data != empty
+        if self.ok:
+            self._fails = 0
+            return data
+        if self._dev is not None:
+            self._fails += 1
+            if self._fails == self.FAIL_LIMIT:
+                log.warning("%s: brak odczytu %d razy — wykrywam od nowa", self.name, self._fails)
+                self._dev, self._next_try = None, time.monotonic()
+        return empty
 
 
 class _NullEsp:
@@ -129,17 +170,15 @@ def main():
     power = PowerSignal()
     power.set_alive(True)
 
-    bme    = _init("BME280", lambda: Bme280Sensor(BME280_ADDR), _MissingSensor(Bme280Data))
+    bme    = Sensor("BME280", lambda: Bme280Sensor(BME280_ADDR), Bme280Data)
     if SENSOR_SET == "gy87":
-        ms  = _init("BMP180", lambda: Bmp180Sensor(BMP180_ADDR), _MissingSensor(Ms5611Data))
-        imu = _init("MPU-6050", lambda: Mpu6050Sensor(MPU6050_ADDR), _MissingSensor(Bno085Data))
-        pwr = _init("INA226", lambda: Ina226Sensor(INA226_SHUNT_OHMS, INA226_ADDR),
-                    _MissingSensor(Ina219Data))
+        ms  = Sensor("BMP180", lambda: Bmp180Sensor(BMP180_ADDR), Ms5611Data)
+        imu = Sensor("MPU-6050", lambda: Mpu6050Sensor(MPU6050_ADDR), Bno085Data)
+        pwr = Sensor("INA226", lambda: Ina226Sensor(INA226_SHUNT_OHMS, INA226_ADDR), Ina219Data)
     else:
-        ms  = _init("MS5611", lambda: Ms5611Sensor(MS5611_ADDR), _MissingSensor(Ms5611Data))
-        imu = _init("BNO085", Bno085Sensor, _MissingSensor(Bno085Data))
-        pwr = _init("INA219", lambda: Ina219Sensor(INA219_SHUNT_OHMS, INA219_ADDR),
-                    _MissingSensor(Ina219Data))
+        ms  = Sensor("MS5611", lambda: Ms5611Sensor(MS5611_ADDR), Ms5611Data)
+        imu = Sensor("BNO085", Bno085Sensor, Bno085Data)
+        pwr = Sensor("INA219", lambda: Ina219Sensor(INA219_SHUNT_OHMS, INA219_ADDR), Ina219Data)
     espcam     = EspCamPower(ESPCAM_PWR_PIN)
     espcam_mon = EspCamMonitor(ESPCAM_UART_PORT, ESPCAM_STATUS_BAUD)
     esp        = _init("ESP32 UART", lambda: EspUartSender(ESP_UART_PORT, ESP_UART_BAUD, ESP_USB_ENABLED),
@@ -283,9 +322,15 @@ def main():
                 tcpu     = cpu_temp()
                 ec       = espcam_mon.compact()
                 disk_used, disk_free = cam.disk_usage(CAM_RECORD_DIR)
-                flog.log(log_row(bme_d, ms_d, imu_d, pwr_d, gps, now - gps_rx if gps_rx else None,
-                                 esp_vbe, esp_lora_ok, now - esp_last_status, tcpu, disk_free,
-                                 cam.video_file, ec, os.path.exists(FLIGHT_FLAG)))
+                row = log_row(bme_d, ms_d, imu_d, pwr_d, gps, now - gps_rx if gps_rx else None,
+                              esp_vbe, esp_lora_ok, now - esp_last_status, tcpu, disk_free,
+                              cam.video_file, ec, os.path.exists(FLIGHT_FLAG))
+                for sensor, keys in ((bme, ("temp", "wilg", "cisn")), (ms, ("cisn2", "alt_baro")),
+                                     (imu, ("roll", "pitch", "yaw", "ax", "ay", "az")),
+                                     (pwr, ("v_bat", "prad_ma"))):
+                    if not sensor.ok:           # brak odczytu ≠ zero
+                        row.update(dict.fromkeys(keys))
+                flog.log(row)
 
                 if now - last_send >= ESP_SEND_INTERVAL_S:
                     esp.send(bme_d, ms_d, imu_d, pwr_d,
