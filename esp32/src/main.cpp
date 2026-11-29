@@ -964,7 +964,8 @@ void loop() {
     // ── Beacon LoRa ───────────────────────────────────────────────────────────
     handleIncoming();
     // Beacon idzie zawsze — także gdy RPi nigdy nie wstała (GPS musi działać)
-    if ((radioSf != LORA_SF || beaconIv != BEACON_INTERVAL_MS) && now - lastGroundRx > RADIO_FALLBACK_MS) {
+    // millis(), nie „now” z początku pętli — lastGroundRx mógł zostać ustawiony później (komenda w tej pętli)
+    if ((radioSf != LORA_SF || beaconIv != BEACON_INTERVAL_MS) && millis() - lastGroundRx > RADIO_FALLBACK_MS) {
         radioSf = LORA_SF;  beaconIv = BEACON_INTERVAL_MS;   // ziemia nas nie słyszy — największy zasięg
         LoRa.idle();
         LoRa.setSpreadingFactor(radioSf);

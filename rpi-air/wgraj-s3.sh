@@ -1,9 +1,10 @@
 #!/bin/bash
 # Wgrywanie firmware S3 z RPi balonu, gdy plytka nie wchodzi sama w tryb wgrywania.
-# Uzycie: najpierw  cd ~/StratoSTEAM/esp32 && ~/.platformio-venv/bin/pio run  (kompilacja),
-# potem  bash ~/StratoSTEAM/rpi-air/wgraj-s3.sh  i na plytce: przytrzymaj BOOT, nacisnij RESET, pusc BOOT.
-# Po wgraniu nacisnij sam RESET — plytka nie resetuje sie sama.
-# Czeka 5 min, az S3 wejdzie w tryb wgrywania.
+# Kolejnosc (wazne — przyciski w trakcie wgrywania przerywaja zapis):
+#   1. kompilacja:   cd ~/StratoSTEAM/esp32 && ~/.platformio-venv/bin/pio run
+#   2. na plytce:    przytrzymaj BOOT, nacisnij i pusc RESET, pusc BOOT — i nic wiecej nie dotykaj
+#   3. wgranie:      bash ~/StratoSTEAM/rpi-air/wgraj-s3.sh
+#   4. po wgraniu:   nacisnij sam RESET — plytka nie resetuje sie sama
 # Szuka plytki na kazdym /dev/ttyACM* — gniazdo UART (CH343) albo natywne USB.
 B=/home/admin/StratoSTEAM/esp32/.pio/build/esp32-s3-devkitc-1
 T=/home/admin/.platformio/packages/tool-esptool/esptool
@@ -11,7 +12,7 @@ APP0=/home/admin/.platformio/packages/framework-arduinoespressif32/tools/partiti
 P=$(pgrep -f "^/home/admin/StratoSTEAM/rpi-air/.venv" | head -1)
 [ -n "$P" ] && kill -STOP "$P"
 trap '[ -n "$P" ] && kill -CONT "$P"' EXIT
-end=$((SECONDS + 300)); PORT=""
+end=$((SECONDS + 15)); PORT=""
 while [ $SECONDS -lt $end ] && [ -z "$PORT" ]; do
     for p in /dev/ttyACM*; do
         [ -e "$p" ] || continue
@@ -29,7 +30,7 @@ if [ -n "$PORT" ]; then
         0x0000 "$B/bootloader.bin" 0x8000 "$B/partitions.bin" 0xe000 "$APP0" 0x10000 "$B/firmware.bin" 2>&1 \
         | grep -iv "^warning" | tail -6
 else
-    echo "== nie wykryto trybu wgrywania w 5 min"
+    echo "== S3 nie jest w trybie wgrywania: nacisnij BOOT+RESET (pusc BOOT) i uruchom skrypt ponownie"
 fi
 [ -n "$P" ] && kill -CONT "$P" && kill -INT "$P"
 trap - EXIT
