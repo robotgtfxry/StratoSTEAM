@@ -1,8 +1,11 @@
-﻿import 'package:flutter/material.dart';
+﻿import 'dart:io';
+import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../services/settings_service.dart';
 import '../services/telemetry_service.dart';
 import '../services/mission_service.dart';
+import '../services/local_log.dart';
+import 'package:share_plus/share_plus.dart';
 import '../widgets/pin_dialog.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -195,37 +198,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             icon: Icons.signal_cellular_alt,
             color: Colors.purpleAccent,
             children: [
-              _Field(
-                label: 'Częstotliwość (MHz)',
-                hint: '433.0',
-                controller: _loraFreqCtrl,
-                icon: Icons.radio,
-                keyboardType: TextInputType.number,
-              ),
-              const SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text('Spreading Factor (SF)',
-                      style: TextStyle(color: Colors.white70, fontSize: 14)),
-                  Row(
-                    children: [
-                      IconButton(
-                        icon: const Icon(Icons.remove, color: Colors.white54),
-                        onPressed: _loraSf > 6 ? () => setState(() => _loraSf--) : null,
-                      ),
-                      Text('SF$_loraSf',
-                          style: const TextStyle(color: Colors.purpleAccent,
-                              fontWeight: FontWeight.bold, fontSize: 16)),
-                      IconButton(
-                        icon: const Icon(Icons.add, color: Colors.white54),
-                        onPressed: _loraSf < 12 ? () => setState(() => _loraSf++) : null,
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-              _HintText('Wyższy SF = większy zasięg, wolniejsza transmisja'),
+              const _RadioPicker(),
               const SizedBox(height: 16),
               _Field(
                 label: 'Znak wywoławczy sondy',
@@ -236,6 +209,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
               _HintText('Nadawany w każdym beaconie. Po zapisaniu idzie przez stację do sondy'),
             ],
           ),
+          const SizedBox(height: 16),
+
+          const _LocalLogs(),
           const SizedBox(height: 16),
 
           // â”€â”€ Alerty â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
@@ -499,6 +475,106 @@ class _HintText extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(top: 6),
       child: Text(text, style: const TextStyle(color: Colors.white24, fontSize: 11)),
+    );
+  }
+}
+
+// Tryb radia: szybkość pakietów zamiast zasięgu — zmienia go stacja w sondzie
+
+class _RadioPicker extends StatelessWidget {
+  const _RadioPicker();
+
+  @override
+  Widget build(BuildContext context) {
+    final svc = context.watch<MissionService>();
+    final radio = svc.info?.radio;
+    final actual = radio?['actual'] as List?;
+    final status = radio == null
+        ? 'Stan sondy nieznany (brak danych ze stacji)'
+        : radio['scanning'] == true
+            ? 'Stacja szuka sondy na innych SF…'
+            : radio['pending'] == true
+                ? 'Przełączanie…'
+                : 'Sonda nadaje teraz: SF${actual?.first}, co ${((actual?.last ?? 0) as num) / 1000} s';
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Text('Tryb radia (szybkość pakietów)', style: TextStyle(color: Colors.white70, fontSize: 14)),
+      DropdownButton<String>(
+        isExpanded: true,
+        dropdownColor: const Color(0xFF161B22),
+        value: MissionService.radioProfiles.containsKey(svc.radioProfile) ? svc.radioProfile : null,
+        hint: const Text('wybierz', style: TextStyle(color: Colors.white38)),
+        items: [
+          for (final e in MissionService.radioProfiles.entries)
+            DropdownMenuItem(value: e.key, child: Text(e.value, style: const TextStyle(color: Colors.white, fontSize: 13))),
+        ],
+        onChanged: (p) async {
+          if (p == null || !await requirePin(context) || !context.mounted) return;
+          final err = await context.read<MissionService>().setRadio(p);
+          if (!context.mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(err ?? 'Wysłane — stacja przełączy sondę i potwierdzi'),
+            backgroundColor: err == null ? Colors.green[800] : Colors.red[800],
+          ));
+        },
+      ),
+      Text(status, style: const TextStyle(color: Colors.white54, fontSize: 12)),
+      const _HintText('Sonda bez kontaktu ze stacją przez 10 min sama wraca do trybu Zasięg'),
+    ]);
+  }
+}
+
+// Logi telemetrii zapisane w pamięci telefonu
+
+class _LocalLogs extends StatefulWidget {
+  const _LocalLogs();
+
+  @override
+  State<_LocalLogs> createState() => _LocalLogsState();
+}
+
+class _LocalLogsState extends State<_LocalLogs> {
+  List<File> _files = [];
+  String _path = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final d = await LocalLog.dir();
+    final f = await LocalLog.files();
+    if (mounted) setState(() { _path = d.path; _files = f; });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final size = _files.fold<int>(0, (s, f) => s + (f.existsSync() ? f.lengthSync() : 0));
+    return _Section(
+      title: 'Logi w telefonie',
+      icon: Icons.save_alt,
+      color: Colors.tealAccent,
+      children: [
+        Text('Każdy pakiet telemetrii zapisuje się w pamięci telefonu (CSV, plik na dzień).',
+            style: const TextStyle(color: Colors.white54, fontSize: 12)),
+        const SizedBox(height: 6),
+        Text('${_files.length} plików, ${(size / 1024).toStringAsFixed(0)} kB',
+            style: const TextStyle(color: Colors.white70, fontSize: 13)),
+        SelectableText(_path, style: const TextStyle(color: Colors.white38, fontSize: 11)),
+        const SizedBox(height: 8),
+        Row(children: [
+          TextButton.icon(
+            onPressed: _files.isEmpty
+                ? null
+                : () => Share.shareXFiles([for (final f in _files.take(10)) XFile(f.path)],
+                    text: 'Logi StratoSTEAM'),
+            icon: const Icon(Icons.share, size: 18),
+            label: const Text('Udostępnij'),
+          ),
+          TextButton.icon(onPressed: _load, icon: const Icon(Icons.refresh, size: 18), label: const Text('Odśwież')),
+        ]),
+      ],
     );
   }
 }

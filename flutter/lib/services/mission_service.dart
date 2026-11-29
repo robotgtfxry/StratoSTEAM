@@ -11,6 +11,7 @@ class MissionInfo {
   final double? alt, vs, maxAlt;
   final String? src;
   final bool auto; // automatyczne zdjęcia
+  final Map<String, dynamic>? radio; // tryb radia: desired, actual [SF, ms], scanning
   final List<int>? rp; // [nr harmonogramu filmu w balonie, film nagrywa 0/1]
   final String? cs; // znak, którym sonda nadaje (z beaconu)
   final double? tcpu; // temperatura procesora RPi balonu
@@ -27,6 +28,7 @@ class MissionInfo {
     required this.maxAlt,
     required this.src,
     required this.auto,
+    required this.radio,
     required this.rp,
     required this.cs,
     required this.tcpu,
@@ -46,6 +48,7 @@ class MissionInfo {
         maxAlt: _num(j['max_alt']),
         src: j['src'] as String?,
         auto: j['auto'] == true,
+        radio: j['radio'] as Map<String, dynamic>?,
         rp: (j['rp'] as List?)?.whereType<num>().map((e) => e.toInt()).toList(),
         cs: j['cs'] as String?,
         tcpu: _num(j['tcpu']),
@@ -78,6 +81,46 @@ class MissionService extends ChangeNotifier {
   final SettingsService _settings;
 
   MissionInfo? info;
+
+  static const radioProfiles = {
+    'zasieg': 'Zasięg — SF10, co 5 s (największy zasięg)',
+    'sredni': 'Średni — SF8, co 2 s',
+    'szybki': 'Szybki — SF7, co 1 s (ok. 2,8× mniejszy zasięg)',
+  };
+
+  /// Tryb radia ustawiony w aplikacji (wykonuje go stacja).
+  String? radioProfile;
+
+  Future<String?> setRadio(String profile) async {
+    try {
+      final r = await http
+          .post(Uri.parse('${_settings.serverUrl}/api/radio'),
+              headers: {'Content-Type': 'application/json', 'X-API-Key': _settings.apiKey},
+              body: jsonEncode({'profile': profile}))
+          .timeout(const Duration(seconds: 5));
+      if (r.statusCode != 202) return 'Serwer odpowiedział ${r.statusCode}';
+      radioProfile = profile;
+      notifyListeners();
+      return null;
+    } catch (_) {
+      return 'Brak połączenia z serwerem';
+    }
+  }
+
+  Future<void> _pollRadio() async {
+    try {
+      final r = await http
+          .get(Uri.parse('${_settings.serverUrl}/api/radio'), headers: {'X-API-Key': _settings.apiKey})
+          .timeout(const Duration(seconds: 5));
+      if (r.statusCode == 200) {
+        final p = jsonDecode(r.body)['profile'] as String?;
+        if (p != radioProfile) {
+          radioProfile = p;
+          if (!_disposed) notifyListeners();
+        }
+      }
+    } catch (_) {}
+  }
 
   /// Znak ustawiony w aplikacji (może jeszcze czekać na potwierdzenie z sondy).
   String? desiredCallsign;
@@ -126,9 +169,13 @@ class MissionService extends ChangeNotifier {
   MissionService(this._settings) {
     _poll();
     _pollCallsign();
+    _pollRadio();
     _timer = Timer.periodic(const Duration(seconds: 3), (t) {
       _poll();
-      if (t.tick % 5 == 0) _pollCallsign();
+      if (t.tick % 5 == 0) {
+        _pollCallsign();
+        _pollRadio();
+      }
     });
   }
 

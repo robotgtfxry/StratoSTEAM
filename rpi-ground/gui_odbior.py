@@ -67,6 +67,7 @@ def demo_state(t0: float = time.time()) -> dict:
              -88 - i / 9 + 3 * math.sin(i / 2)] for i in range(180)]
     return {
         "started": now - 4000, "alive": now, "packets": 212, "bad": 1, "lost": 6,
+        "radio": {"desired": "szybki", "actual": [7, 1000], "actual_name": "szybki", "sf": 7},
         "mission": {"phase": ASCENT, "t0": now - 1234, "alt0": 120, "max_alt": hist[-1][1],
                     "alt": hist[-1][1], "vs": 5.1, "src": "GPS", "manual": {},
                     "events": [[now - 1234, "START wciśnięty"], [now - 1190, "Balon się wznosi"]]},
@@ -171,6 +172,9 @@ PHASE_LOOK = {PREP: ("PRZYGOTOWANIE", DIM), START: ("START — czekam na wznosze
               LANDED: ("■ WYLĄDOWAŁ", WARN)}
 
 
+RADIO_LABELS = {"zasieg": "Radio: Zasięg 5 s", "sredni": "Radio: Średni 2 s", "szybki": "Radio: Szybki 1 s"}
+
+
 class MissionBar(tk.Frame):
     """Pasek fazy misji nad danymi."""
 
@@ -188,6 +192,12 @@ class MissionBar(tk.Frame):
         self._buz.pack(side="right", padx=(0, 4), pady=4)
         tk.Button(self, text="Buzzer 5 s", command=lambda: send_cmd(
             {"a": "buzzer", "on": True, "ms": 5000}), **self._BTN).pack(side="right", padx=4, pady=4)
+        self._radio = tk.StringVar(value="")
+        self._radio_menu = tk.OptionMenu(self, self._radio, *RADIO_LABELS.values(), command=self._pick_radio)
+        self._radio_menu.config(bg="#21262d", fg=FG, activebackground=LINE, activeforeground=FG,
+                                relief="flat", font=(FONT, 10), highlightthickness=0, width=20)
+        self._radio_menu["menu"].config(bg=CARD, fg=FG, font=(FONT, 10))
+        self._radio_menu.pack(side="right", padx=4, pady=4)
         self._buz_info = tk.Label(self, text="", bg=CARD, fg=WARN, font=(FONT, 9))
         self._buz_info.pack(side="right", padx=4)
         self._info = tk.Label(self, text="", bg=CARD, fg=DIM, font=(FONT, 10))
@@ -196,6 +206,10 @@ class MissionBar(tk.Frame):
     _BTN = dict(bg="#21262d", fg=FG, activebackground=LINE, activeforeground=FG, relief="flat",
                 font=(FONT, 10), padx=8)
 
+    def _pick_radio(self, label: str) -> None:
+        key = next(k for k, v in RADIO_LABELS.items() if v == label)
+        send_cmd({"a": "radio", "p": key})
+
     def _toggle_buz(self) -> None:
         self._buz_on = not self._buz_on
         send_cmd({"a": "buzzer", "on": self._buz_on})
@@ -203,6 +217,9 @@ class MissionBar(tk.Frame):
                          fg=WARN if self._buz_on else FG)
 
     def refresh(self, st: dict, now: float) -> None:
+        rs = st.get("radio") or {}
+        if rs.get("desired") in RADIO_LABELS:
+            self._radio.set(RADIO_LABELS[rs["desired"]])
         b = st.get("buzzer")
         self._buz_info.config(text=f"buzzer {b['text']}" if b and now - b["ts"] < 20 else "")
         m = st.get("mission") or {}
@@ -479,7 +496,7 @@ class App(tk.Tk):
                                       ("sat", "Satelity"), ("snr", "Sygnał GPS"), ("fix", "Fix")]),
             ("radio", "Radio LoRa", [("rssi", "RSSI"), ("snr", "SNR"), ("pk", "Pakiety/straty"),
                                      ("bad", "Uszkodzone"), ("rst", "Resety modułu"),
-                                     ("cs", "Znak sondy")]),
+                                     ("cs", "Znak sondy"), ("mode", "Tryb radia")]),
             ("pwr", "Zasilanie", [("vbat", "Bateria (INA)"), ("vbe", "Bateria (ESP32)"),
                                   ("imA", "Prąd"), ("w", "Moc"), ("rpi", "RPi na balonie"),
                                   ("cpu", "Temperatura RPi")]),
@@ -561,6 +578,16 @@ class App(tk.Tk):
         r.set("bad", str(st.get("bad", 0)) if st else "—", WARN if st.get("bad") else FG)
         r.set("rst", str(st.get("lora_resets", 0)) if st else "—", BAD if st.get("lora_resets") else FG)
         r.set("cs", p.get("cs") or "—", FG if p.get("cs") else WARN)
+        rs = st.get("radio") or {}
+        if rs.get("scanning"):
+            r.set("mode", f"szukam sondy (SF{rs.get('sf')})", BAD)
+        elif rs.get("pending"):
+            r.set("mode", f"przełączam na SF{rs.get('sf')}…", WARN)
+        elif rs.get("actual"):
+            sf, iv = rs["actual"]
+            r.set("mode", f"SF{sf}, co {iv / 1000:g} s", OK if rs.get("actual_name") == rs.get("desired") else WARN)
+        else:
+            r.set("mode", "—")
 
         w = self._c["pwr"]
         vbat, ima = p.get("vbat"), p.get("imA")

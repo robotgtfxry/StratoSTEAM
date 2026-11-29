@@ -139,6 +139,17 @@ class _MissionCardState extends State<MissionCard> {
                   color: want != null && want != m.cs ? Colors.orangeAccent : Colors.white70,
                   fontSize: 12),
             ),
+            if (m.radio != null)
+              Text(
+                m.radio!['scanning'] == true
+                    ? 'Radio: stacja szuka sondy (SF${m.radio!['sf']})'
+                    : m.radio!['pending'] == true
+                        ? 'Radio: przełączam na SF${m.radio!['sf']}…'
+                        : 'Radio: SF${(m.radio!['actual'] as List?)?.first ?? '?'}, '
+                            'co ${((((m.radio!['actual'] as List?)?.last ?? 0) as num) / 1000).toStringAsFixed(0)} s',
+                style: TextStyle(
+                    color: m.radio!['scanning'] == true ? Colors.redAccent : Colors.white70, fontSize: 12),
+              ),
             if (m.tcpu != null)
               Text('Temperatura RPi balonu: ${m.tcpu!.toStringAsFixed(0)} °C',
                   style: TextStyle(

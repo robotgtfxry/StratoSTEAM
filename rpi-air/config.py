@@ -6,7 +6,7 @@ ESP_UART_PORT = "/dev/ttyAMA0"
 ESP_UART_BAUD = 115200
 # Kabel USB do ESP32-S3 (układ CH343) ma pierwszeństwo; gdy go nie ma — przewody UART powyżej.
 ESP_USB_ENABLED = True
-ESP_SEND_INTERVAL_S = 5     # jak często wysyłamy dane czujników do ESP32
+ESP_SEND_INTERVAL_S = 1     # dane czujników do ESP32 co sekundę — beacon w trybie „szybki” idzie co 1 s
 
 # BME280 (I2C)
 BME280_ADDR = 0x76

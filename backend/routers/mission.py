@@ -27,6 +27,7 @@ class MissionIn(BaseModel):
     max_alt: float | None = None
     src: str | None = Field(default=None, max_length=10)    # źródło wysokości
     auto: bool = False                  # automatyczne zdjęcia włączone
+    radio: dict | None = None            # tryb radia: żądany i faktyczny (z beaconu)
     rp: list[int] | None = None          # [nr harmonogramu filmu, nagrywa 0/1] z beaconu
     cs: str | None = Field(default=None, max_length=16)   # znak, którym nadaje sonda
     tcpu: float | None = None           # temperatura procesora RPi balonu

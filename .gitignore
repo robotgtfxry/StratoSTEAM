@@ -34,6 +34,7 @@ Thumbs.db
 backend/photos/
 backend/callsign.json
 backend/rec_plan.json
+backend/radio.json
 
 # Klucze prywatne (lokalna kopia, NIGDY do repo)
 klucze/

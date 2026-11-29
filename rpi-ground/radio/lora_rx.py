@@ -46,6 +46,8 @@ class LoRaRX:
         self._spi.max_speed_hz = 5_000_000
         assert self._read_reg(_REG_VERSION) == 0x12, "SX1278 not found"
         self._sf = LORA_SF
+        self.home_sf = LORA_SF  # SF sondy (zmienia go tryb radia); serie zdjęć wracają tutaj
+        self.last_tx = time.monotonic()
         self.resets = 0         # ile razy moduł sam się zresetował
         self._configure()
         if not self._alive():
@@ -112,6 +114,11 @@ class LoRaRX:
         self._write_reg(_REG_MODEM_CONFIG2, (self._sf << 4) | 0x04)
         self._write_reg(_REG_MODEM_CONFIG3, 0x04 | ldro)
 
+    def go_home(self, sf: int):
+        """Nowy SF nasłuchu i komend (tryb radia, szukanie sondy)."""
+        self.home_sf = sf
+        self.set_sf(sf)
+
     def set_sf(self, sf: int):
         """Zmiana SF na czas serii zdjęcia (i z powrotem na LORA_SF)."""
         self._sf = sf
@@ -168,6 +175,7 @@ class LoRaRX:
             if self._read_reg(_REG_IRQ_FLAGS) & 0x08:   # TxDone
                 self._write_reg(_REG_IRQ_FLAGS, 0xFF)
                 self._set_mode(_MODE_RX_CONT)            # back to RX
+                self.last_tx = time.monotonic()
                 return True
             time.sleep(0.01)
         self._set_mode(_MODE_RX_CONT)

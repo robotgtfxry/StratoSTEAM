@@ -36,7 +36,7 @@ class LocalFeed:
         self._warned = False
         self._state = {
             "started": time.time(), "packets": 0, "bad": 0, "lost": 0,
-            "lora_resets": 0, "photo": None, "mission": None, "buzzer": None, "lora_reset_at": None, "photo_req": None, "photo_try": 0,
+            "lora_resets": 0, "photo": None, "mission": None, "radio": None, "buzzer": None, "lora_reset_at": None, "photo_req": None, "photo_try": 0,
             "photo_fail": None, "last": None, "last_rx": None, "rssi": None, "snr": None,
         }
 
@@ -100,6 +100,9 @@ class LocalFeed:
             log.info("Automatyczne zdjęcia: %s", "włączone" if on else "wyłączone")
         except OSError as e:
             log.warning("Automatyczne zdjęcia: %s", e)
+
+    def radio(self, state: dict) -> None:
+        self._state["radio"] = state
 
     def buzzer(self, text: str) -> None:
         self._state["buzzer"] = {"text": text, "ts": time.time()}

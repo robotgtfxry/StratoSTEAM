@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:web_socket_channel/web_socket_channel.dart';
 import '../models/telemetry.dart';
 import 'settings_service.dart';
+import 'local_log.dart';
 
 class TelemetryService extends ChangeNotifier {
   final SettingsService _settings;
@@ -72,6 +73,7 @@ class TelemetryService extends ChangeNotifier {
         (raw) {
           final j = jsonDecode(raw as String) as Map<String, dynamic>;
           if (j.containsKey('ping')) return;
+          LocalLog.add(j);             // kopia w pamięci telefonu
           final t = Telemetry.fromJson(j);
           history.add(t);
           if (history.length > 500) history.removeAt(0);

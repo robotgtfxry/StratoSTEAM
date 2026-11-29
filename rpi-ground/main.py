@@ -23,6 +23,7 @@ from local_feed import LOG_DIR, LocalFeed
 from mission import Mission
 from mission_uplink import MissionUplink
 from callsign_store import CallsignStore, RecPlanStore
+from radio_mode import RadioMode
 from photo_outbox import PhotoOutbox
 from photo_rx import PKT_MAGIC, PhotoRx, airtime, choose_sf
 from camera_store import CameraStore
@@ -89,7 +90,7 @@ def receive_burst(lora, photo: PhotoRx, feed: LocalFeed, sf: int, count: int) ->
             feed.photo_progress(photo.state())
             feed.tick(getattr(lora, "resets", 0))
     finally:
-        lora.set_sf(LORA_SF)
+        lora.set_sf(lora.home_sf)
     log.info("Zdjęcie id=%s: seria %d/%d na SF%d, razem %d/%d",
              photo.id, got, count, sf, len(photo.parts), photo.n)
 
@@ -108,6 +109,7 @@ def main():
     mission_up = MissionUplink()
     callsign  = CallsignStore()
     rec_plan  = RecPlanStore()
+    radio     = RadioMode()
     outbox    = PhotoOutbox(os.path.join(LOG_DIR, "do-wyslania"))   # zdjęcia czekające na internet
     last_snr: float | None = None
     buzzer: list[tuple[bool, int]] = []      # komendy buzzera z okna
@@ -130,13 +132,16 @@ def main():
     mission_up.start()
     callsign.start()
     rec_plan.start()
+    radio.start()
     outbox.start()
     log.info("Ground station listening…")
 
     try:
         while True:
             for c in feed.commands():
-                if c.get("a") == "buzzer":
+                if c.get("a") == "radio":
+                    radio.request(str(c.get("p")), "panel")
+                elif c.get("a") == "buzzer":
                     on = bool(c.get("on"))
                     ms = min(max(int(c.get("ms") or 0), 0), 60000) if on else 0
                     # impuls raz; włączenie na stałe i wyłączenie powtórz — łącze bez potwierdzeń
@@ -148,10 +153,12 @@ def main():
                 feed.set_auto(auto)
             feed.mission(mission.state())
             mission_up.update(mission.state(), feed.auto_on(), feed.last_rx, feed.tcpu, feed.callsign,
-                             feed.rec_plan)
+                             feed.rec_plan, radio.state(lora))
             feed.photo_progress(photo.state())
             feed.tick(getattr(lora, "resets", 0))
-            raw, rssi, snr = lora.receive(timeout_s=1.0)
+            radio.tick(lora)
+            feed.radio(radio.state(lora))
+            raw, rssi, snr = lora.receive(timeout_s=0.5)
             if raw is None:
                 continue
 
@@ -183,6 +190,7 @@ def main():
             from_esp32 = packet.get("src") == "esp32"
             if from_esp32:
                 packet = expand_beacon(packet)
+                radio.on_packet(lora, packet)
                 last_snr = snr
                 if "q" in packet:
                     photo.from_beacon(packet.pop("q"))
@@ -300,7 +308,11 @@ def main():
                 if exec_s.pop() is not None:
                     log.warning("exec odrzucony — ESP32 nie obsługuje tej komendy")
 
-                if (pwr_cmd := rpi_power.pop()) is not None:
+                if (rc := radio.pop_command(lora)) is not None:
+                    ok = lora.send_command(rc)
+                    radio.sent(lora, rc)
+                    log.info("Radio %s → ESP32 ok=%s", rc.decode(), ok)
+                elif (pwr_cmd := rpi_power.pop()) is not None:
                     ok = lora.send_command(build_rpi_power_command(pwr_cmd))
                     log.info("RPi power cmd → ESP32 on=%s ok=%s", pwr_cmd, ok)
                 elif cmd := commands.pop():

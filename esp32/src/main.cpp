@@ -57,7 +57,10 @@
 // Znak wywoławczy sondy (licencja krótkofalarska, pasmo 70 cm) — w każdym beaconie.
 // Zmiana z ziemi komendą {"cmd":"cs","v":"..."}, zapamiętana w pamięci nieulotnej.
 #define CALLSIGN_DEFAULT       "SP8DEV-1"
-#define BEACON_INTERVAL_MS     5000     // interwał beacona (=ESP_SEND_INTERVAL_S RPi5)
+#define BEACON_INTERVAL_MS     5000     // domyślny odstęp beaconów (tryb „zasięg”)
+// Tryb radia zmieniany z ziemi ({"cmd":"radio","sf":7,"iv":1000}). Bez żadnego pakietu z ziemi
+// przez RADIO_FALLBACK_MS wraca do LORA_SF / BEACON_INTERVAL_MS — stacja sama szuka sondy.
+#define RADIO_FALLBACK_MS      600000UL
 #define IMG_MAX_BYTES          16384
 #define IMG_DATA               240      // bajtów obrazu w pakiecie (+4 nagłówka)
 // Telemetria ma pierwszeństwo: seria zdjęcia najwyżej 8 s, potem zawsze beacon —
@@ -123,6 +126,14 @@ uint32_t lastLoraRetry = 0;
 uint32_t lastStatus    = 0;
 uint32_t lastGpsToRpi  = 0;
 char     callsign[16]  = CALLSIGN_DEFAULT;
+uint8_t  radioSf       = LORA_SF;             // SF beaconów i komend
+uint32_t beaconIv      = BEACON_INTERVAL_MS;  // odstęp beaconów
+uint32_t lastGroundRx  = 0;                   // ostatni poprawny pakiet z ziemi
+
+// Najkrótszy odstęp dla danego SF — beacon (ok. 200 B) nie może zająć ponad ok. 35% czasu
+uint32_t minBeaconIv(uint8_t sf) {
+    switch (sf) { case 7: return 1000; case 8: return 2000; case 9: return 3000; default: return 5000; }
+}
 
 // Litery, cyfry i "/", potem opcjonalnie -SSID (np. SP8DEV-1, SP8DEV/P)
 bool validCallsign(const char* s) {
@@ -381,7 +392,7 @@ bool initLoRa() {
     SPI.begin(LORA_SCK_PIN, LORA_MISO_PIN, LORA_MOSI_PIN, LORA_CS_PIN);
     LoRa.setPins(LORA_CS_PIN, LORA_RST_PIN, LORA_DIO0_PIN);
     if (!LoRa.begin(LORA_FREQ)) return false;
-    LoRa.setSpreadingFactor(LORA_SF);
+    LoRa.setSpreadingFactor(radioSf);
     LoRa.setSignalBandwidth(LORA_BW);
     LoRa.setTxPower(LORA_TX_POWER);
     LoRa.enableCrc();     // bez CRC przekłamany pakiet przechodzi jako poprawny
@@ -504,7 +515,7 @@ bool gpsFix() {
 // ── Beacon TX ─────────────────────────────────────────────────────────────────
 // Format kompaktowy — dekoduje go rpi-ground/beacon.py (zmieniaj oba razem!):
 //   p [lat,lon,alt,sat,fix]  e [temp,hum,pres,p2,alt2]  i [roll,pit,yaw,ax,ay,az]
-//   r [nr harmonogramu filmu, nagrywa]  b [vbat,imA,tcpu]  d [dsku,dskf]  h hfdb  c [ok,rec,klatki,MB]
+//   rf [SF, odstęp beaconów w 0,1 s]  r [nr harmonogramu filmu, nagrywa]  b [vbat,imA,tcpu]  d [dsku,dskf]  h hfdb  c [ok,rec,klatki,MB]
 //   q [id, pakiety, bajty, crc] zdjęcie gotowe do odbioru
 //   g [widoczne, maxSNR, zdania ok, zdania złe]
 //   x 1 = część pól pominięta, żeby zmieścić się w LORA_MAX_PAYLOAD
@@ -546,6 +557,8 @@ void sendBeacon() {
     doc["src"] = "esp32";
     doc["cs"]  = callsign;               // identyfikacja stacji — nigdy nie wycinana
     doc["seq"] = beaconSeq++;
+    JsonArray rf = doc["rf"].to<JsonArray>();   // tryb radia: SF i odstęp w 0,1 s
+    rf.add(radioSf);  rf.add(beaconIv / 100);
     JsonArray p = doc["p"].to<JsonArray>();
     p.add(fix ? rnd(gps.location.lat(), 1e6) : 0.0);
     p.add(fix ? rnd(gps.location.lng(), 1e6) : 0.0);
@@ -624,8 +637,21 @@ void handleIncoming() {
 
     JsonDocument doc;
     if (deserializeJson(doc, raw) != DeserializationError::Ok) return;
+    lastGroundRx = millis();                    // ziemia nas słyszy i my ją
 
     const char* cmd = doc["cmd"] | "";
+    if (strcmp(cmd, "p") == 0) return;          // sygnał obecności stacji
+
+    if (strcmp(cmd, "radio") == 0) {
+        const uint8_t  sf = constrain((int)(doc["sf"] | (int)LORA_SF), 7, 10);
+        const uint32_t iv = constrain((uint32_t)(doc["iv"] | BEACON_INTERVAL_MS), minBeaconIv(sf), 60000UL);
+        radioSf = sf;  beaconIv = iv;
+        LoRa.idle();
+        LoRa.setSpreadingFactor(radioSf);
+        loraListen();
+        Serial.printf("[ESP32] tryb radia: SF%u, beacon co %lu ms\n", radioSf, (unsigned long)beaconIv);
+        return;
+    }
 
     if (strcmp(cmd, "1") == 0 || doc["cmd"] == 1) {
         applyBuzzerLed(doc, "LoRa");
@@ -726,7 +752,9 @@ void sendImgRound() {
     for (int f = 7; f < imgSf; f++) pktMs = pktMs * 18 / 10;
     int todo = 0;
     for (int i = 0; i < imgN; i++) if (imgTodo[i / 8] >> (i % 8) & 1) todo++;
-    const int count = min(todo, max(1, (int)(IMG_ROUND_MS / pktMs)));
+    // seria nie dłuższa niż 3 beacony — telemetria ma pierwszeństwo
+    const uint32_t roundMs = constrain(beaconIv * 3, 2500UL, (uint32_t)IMG_ROUND_MS);
+    const int count = min(todo, max(1, (int)(roundMs / pktMs)));
 
     char ann[128];
     const int annLen = snprintf(ann, sizeof(ann),
@@ -754,7 +782,7 @@ void sendImgRound() {
         sent++;
     }
     LoRa.idle();
-    LoRa.setSpreadingFactor(LORA_SF);
+    LoRa.setSpreadingFactor(radioSf);
     loraListen();
     serviceDelay(300);
 }
@@ -936,13 +964,20 @@ void loop() {
     // ── Beacon LoRa ───────────────────────────────────────────────────────────
     handleIncoming();
     // Beacon idzie zawsze — także gdy RPi nigdy nie wstała (GPS musi działać)
-    if (now - lastBeacon >= BEACON_INTERVAL_MS) {
+    if ((radioSf != LORA_SF || beaconIv != BEACON_INTERVAL_MS) && now - lastGroundRx > RADIO_FALLBACK_MS) {
+        radioSf = LORA_SF;  beaconIv = BEACON_INTERVAL_MS;   // ziemia nas nie słyszy — największy zasięg
+        LoRa.idle();
+        LoRa.setSpreadingFactor(radioSf);
+        loraListen();
+        Serial.println("[ESP32] brak pakietów z ziemi — powrót do trybu zasięg (SF10, 5 s)");
+    }
+    if (now - lastBeacon >= beaconIv) {
         delay(random(0, 100));
         sendBeacon();
         lastBeacon = now;
     } else if (imgReady && imgPending() && loraOk && now >= imgNextRound) {
         sendImgRound();
-        lastBeacon   = millis() - BEACON_INTERVAL_MS;   // po serii od razu beacon i okno na komendy
+        lastBeacon   = millis() - beaconIv;   // po serii od razu beacon i okno na komendy
         imgNextRound = millis() + IMG_GAP_MS;
     }
 }
