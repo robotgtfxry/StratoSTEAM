@@ -18,6 +18,7 @@ from config import (
     CAM_RECORD_DIR, CAM_PHOTO_BY_SF, FLIGHT_FLAG, PREVIEW_PORT,
     CAM_RECORD_W, CAM_RECORD_H, CAM_RECORD_FPS, CAM_RECORD_BITRATE,
     CAM_SEGMENT_S, CAM_MIN_FREE_GB, FLIGHT_LOG_DIR, LOG_INTERVAL_S, REC_PLAN_PATH,
+    ESPCAM_LORA_SIZE, ESPCAM_LORA_BYTES,
     SDR_ENABLED, SDR_TARGET_FREQ, SDR_SAMPLE_RATE, SDR_GAIN,
     SDR_FREQ_CORRECTION, SDR_MEASURE_INTERVAL_S, SDR_NUM_SAMPLES, SDR_BIN_WINDOW,
 )
@@ -312,7 +313,8 @@ def main():
             if esp_snap_for is not None:
                 jpeg = espcam_mon.pop_snapshot()
                 if jpeg is not None:
-                    photo_data = jpeg_to_webp(jpeg, *CAM_PHOTO_BY_SF[esp_snap_for], "ESP32-CAM LoRa")
+                    budget = min(ESPCAM_LORA_BYTES, CAM_PHOTO_BY_SF[esp_snap_for][2])
+                    photo_data = jpeg_to_webp(jpeg, *ESPCAM_LORA_SIZE, budget, "ESP32-CAM LoRa")
                     if photo_data is not None:
                         photo_id = 126 + photo_id % 125
                         photo_tries, photo_sent = 0, 0.0

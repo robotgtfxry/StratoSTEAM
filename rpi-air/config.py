@@ -91,6 +91,10 @@ REC_PLAN_PATH      = "/home/admin/.stratosteam-plan.json"
 SERVICE_FLAG       = "/tmp/stratosteam-serwis"
 
 
+# Zdjęcie z ESP32-CAM przez LoRa: słaba jakość — mało danych, szybko dochodzi (nie zapisywane na RPi)
+ESPCAM_LORA_SIZE   = (320, 240)
+ESPCAM_LORA_BYTES  = 4000
+
 # Dziennik lotu na karcie (CSV + JSONL) — wszystko, także bez łączności z ziemią
 FLIGHT_LOG_DIR     = "/home/admin/stratosteam-logi"
 LOG_INTERVAL_S     = 1
