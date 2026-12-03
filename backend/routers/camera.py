@@ -32,7 +32,7 @@ def _verify_key(x_api_key: str = Header(...)):
 
 # ── In-memory state ───────────────────────────────────────────────────────────
 
-_photo_pending = False
+_photo_pending: int | None = None   # prośba o zdjęcie: 0 kamera RPi, 1 ESP32-CAM
 _rec_pending: bool | None = None
 
 # Image assembly: {img_id: {"chunks": {seq: b64}, "total": int}}
@@ -43,18 +43,18 @@ _latest: dict | None = None   # {"id": int, "b64": str, "ts": float, "chunks": i
 # ── Photo command ─────────────────────────────────────────────────────────────
 
 @router.post("/photo", status_code=status.HTTP_202_ACCEPTED)
-async def request_photo(_: None = Depends(_verify_key)):
+async def request_photo(cam: int = 0, _: None = Depends(_verify_key)):
     global _photo_pending
-    _photo_pending = True
-    return {"queued": True}
+    _photo_pending = 1 if cam == 1 else 0
+    return {"queued": True, "cam": _photo_pending}
 
 
 @router.get("/photo/pending")
 async def photo_pending(_: None = Depends(_verify_key)):
     global _photo_pending
     result = _photo_pending
-    _photo_pending = False
-    return {"pending": result}
+    _photo_pending = None
+    return {"pending": result is not None, "cam": result or 0}
 
 
 # ── Recording command ─────────────────────────────────────────────────────────

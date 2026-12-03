@@ -18,6 +18,7 @@ from config import (
     CAM_RECORD_DIR, CAM_PHOTO_BY_SF, FLIGHT_FLAG, PREVIEW_PORT,
     CAM_RECORD_W, CAM_RECORD_H, CAM_RECORD_FPS, CAM_RECORD_BITRATE,
     CAM_SEGMENT_S, CAM_MIN_FREE_GB, FLIGHT_LOG_DIR, LOG_INTERVAL_S, REC_PLAN_PATH,
+    ESPCAM_PHOTO_DIR, ESPCAM_SNAP_S, ESPCAM_LOCAL_SIZE, ESPCAM_LOCAL_BYTES,
     SDR_ENABLED, SDR_TARGET_FREQ, SDR_SAMPLE_RATE, SDR_GAIN,
     SDR_FREQ_CORRECTION, SDR_MEASURE_INTERVAL_S, SDR_NUM_SAMPLES, SDR_BIN_WINDOW,
 )
@@ -28,6 +29,7 @@ from sensors import (
 )
 from flight_logger import FlightLogger
 import rec_plan
+from hardware.camera import jpeg_to_webp
 from hardware import PowerSignal, EspUartSender, CameraModule, SdrReceiver, EspCamPower, EspCamMonitor, \
     start_preview_server
 
@@ -138,6 +140,18 @@ def cpu_temp() -> float | None:
         return None
 
 
+def save_espcam_photo(data: bytes | None) -> None:
+    """Małe zdjęcie z ESP32-CAM na kartę RPi (błąd zapisu nie przerywa lotu)."""
+    if not data:
+        return
+    try:
+        os.makedirs(ESPCAM_PHOTO_DIR, exist_ok=True)
+        with open(os.path.join(ESPCAM_PHOTO_DIR, time.strftime("esp_%Y%m%d_%H%M%S.webp")), "wb") as f:
+            f.write(data)
+    except OSError as e:
+        log.warning("Zdjęcie ESP32-CAM nie zapisane: %s", e)
+
+
 def log_row(bme, ms, imu, pwr, gps: dict, gps_age, esp_vbe, lora, esp_age, tcpu, disk_free,
             video_file, ec, flight: bool) -> dict:
     """Jeden wiersz dziennika lotu (nazwy kolumn: flight_logger.FIELDS)."""
@@ -206,6 +220,9 @@ def main():
     last_send       = 0.0
     last_log        = 0.0
     gps: dict       = {}        # ostatnia pozycja z ESP32-S3 (linia "gps" co 1 s)
+    esp_snap_for: int | None = None   # zdjęcie z ESP32-CAM czeka: SF do wysłania przez LoRa (0 = tylko zapis)
+    esp_snap_at     = 0.0
+    last_esp_snap   = 0.0
     gps_rx          = 0.0
     esp_vbe         = None
     photo_id    = int(time.time()) % 250      # po restarcie inny numer niż poprzednio
@@ -260,10 +277,19 @@ def main():
                         else:
                             photo_sent = 0.0        # ponów od razu
 
+                elif c == "photo" and int(cmd.get("cam", 0) or 0) == 1:
+                    # zdjęcie z ESP32-CAM: przyjdzie kablem za kilka sekund (pętla poniżej)
+                    sf = min(max(int(cmd.get("sf", 10)), 7), 10)
+                    if espcam_mon.request_snapshot() or esp_snap_for is not None:
+                        esp_snap_for, esp_snap_at = sf, now
+                        log.info("Zdjęcie z ESP32-CAM na prośbę z ziemi (SF%d)", sf)
+                    else:
+                        log.warning("ESP32-CAM niedostępna — nie ma zdjęcia")
+
                 elif c == "photo" and cam.available:
                     sf = min(max(int(cmd.get("sf", 10)), 7), 10)
                     photo_data = cam.capture_photo(*CAM_PHOTO_BY_SF[sf])
-                    photo_id = photo_id % 250 + 1
+                    photo_id = photo_id % 125 + 1         # 1–125 kamera RPi, 126–250 ESP32-CAM
                     photo_tries, photo_sent = 0, 0.0
 
                 elif c == "flight":
@@ -295,6 +321,26 @@ def main():
             elif now - esp_last_status <= 15 and esp_link_warned:
                 log.info("ESP32: link UART przywrócony")
                 esp_link_warned = False
+
+            # ── Zdjęcia z ESP32-CAM: co ESPCAM_SNAP_S na kartę, na prośbę także przez LoRa ──
+            if esp_snap_for is None and now - last_esp_snap >= ESPCAM_SNAP_S:
+                last_esp_snap = now
+                if espcam_mon.request_snapshot():
+                    esp_snap_for, esp_snap_at = 0, now
+            if esp_snap_for is not None:
+                jpeg = espcam_mon.pop_snapshot()
+                if jpeg is not None:
+                    small = jpeg_to_webp(jpeg, *ESPCAM_LOCAL_SIZE, ESPCAM_LOCAL_BYTES, "ESP32-CAM zapis")
+                    save_espcam_photo(small)
+                    if esp_snap_for:                # prośba z ziemi → przez LoRa
+                        photo_data = jpeg_to_webp(jpeg, *CAM_PHOTO_BY_SF[esp_snap_for], "ESP32-CAM LoRa")
+                        if photo_data is not None:
+                            photo_id = 126 + photo_id % 125
+                            photo_tries, photo_sent = 0, 0.0
+                    esp_snap_for = None
+                elif now - esp_snap_at > 15:
+                    log.warning("ESP32-CAM nie przysłała zdjęcia")
+                    esp_snap_for = None
 
             # ── Zdjęcie do S3 — ponawiaj, aż potwierdzi (max 3 razy) ──────────
             if photo_data is not None and now - photo_sent > 8:

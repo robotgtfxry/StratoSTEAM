@@ -26,6 +26,8 @@
 // Linie statusu zaczynają się od "$S" — RPi ignoruje pozostałe (debug, boot)
 #define SERIAL_BAUD          115200
 #define STATUS_INTERVAL_MS   5000
+// Zdjęcie na polecenie RPi ("SNAP"): gorsza jakość JPEG, żeby szybko przeszło kablem
+#define SNAP_JPEG_QUALITY    30              // 0=najlepsza, 63=najgorsza
 
 // ─── Zegar kamery ────────────────────────────────────────────────────────────
 #define XCLK_FREQ_HZ         20000000

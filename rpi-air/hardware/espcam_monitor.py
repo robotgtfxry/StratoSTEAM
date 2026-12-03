@@ -10,8 +10,10 @@ Linie bez prefiksu (debug, komunikaty bootu) są ignorowane.
 Połączenie: nakładka ESP32-CAM-MB (CH340) → kabel USB → RPi. Port "auto" wyszukuje
 CH340, więc numer ttyUSB może się zmieniać, a kabel można wypiąć i wpiąć w trakcie pracy.
 """
+import base64
 import json
 import logging
+import os
 import threading
 import time
 
@@ -26,6 +28,8 @@ except ImportError:
     log.warning("pyserial not available — EspCamMonitor disabled")
 
 STATUS_TIMEOUT_S = 30   # po tym czasie bez statusu → kamera nieosiągalna
+SNAP_TIMEOUT_S = 15     # zdjęcie z kamery musi przyjść w tym czasie
+SERVICE_FLAG = "/tmp/stratosteam-serwis"   # tryb serwisowy — port wolny dla wgrywania
 REOPEN_DELAY_S = 5      # ponowna próba otwarcia portu po błędzie
 
 # Układy CH340/CH341 z nakładek ESP32-CAM-MB (VID, PID).
@@ -76,6 +80,10 @@ class EspCamMonitor:
         self._lock = threading.Lock()
         self._stop = threading.Event()
         self._ser = None
+        self._snap_buf: list[bytes] | None = None   # składane zdjęcie ($J … $B … $E)
+        self._snap_len = 0
+        self._snap_at = 0.0
+        self._snap: bytes | None = None
 
         if not _SERIAL:
             return
@@ -125,8 +133,60 @@ class EspCamMonitor:
             "reachable": True,
         }
 
+    # ── zdjęcie na polecenie ──────────────────────────────────────────────────
+
+    def request_snapshot(self) -> bool:
+        """Poproś kamerę o zdjęcie (JPEG przyjdzie kablem w ciągu kilku sekund)."""
+        ser = self._ser
+        if ser is None or self._snap_buf is not None and time.monotonic() - self._snap_at < SNAP_TIMEOUT_S:
+            return False
+        try:
+            ser.write(b"SNAP\n")
+            self._snap_at = time.monotonic()
+            return True
+        except Exception as e:
+            log.warning("EspCam: nie mogę poprosić o zdjęcie (%s)", e)
+            return False
+
+    def pop_snapshot(self) -> bytes | None:
+        with self._lock:
+            snap, self._snap = self._snap, None
+            return snap
+
+    def _snap_line(self, line: str) -> None:
+        if line.startswith("$J"):
+            try:
+                self._snap_len = int(json.loads(line[2:]).get("len", 0))
+            except (ValueError, AttributeError):
+                self._snap_len = 0
+            self._snap_buf = [] if self._snap_len > 0 else None
+        elif line.startswith("$B") and self._snap_buf is not None:
+            try:
+                self._snap_buf.append(base64.b64decode(line[2:]))
+            except ValueError:
+                self._snap_buf = None
+                log.warning("EspCam: uszkodzona linia zdjęcia — odrzucam")
+        elif line.startswith("$E") and self._snap_buf is not None:
+            data = b"".join(self._snap_buf)
+            self._snap_buf = None
+            if len(data) == self._snap_len and data[:2] == b"\xff\xd8":
+                with self._lock:
+                    self._snap = data
+            else:
+                log.warning("EspCam: zdjęcie niekompletne (%d z %d B)", len(data), self._snap_len)
+
     def _run(self):
         while not self._stop.is_set():
+            if os.path.exists(SERVICE_FLAG):            # tryb serwisowy: zwolnij port
+                if self._ser is not None:
+                    log.info("EspCamMonitor: tryb serwisowy — zwalniam port")
+                    try:
+                        self._ser.close()
+                    except Exception:
+                        pass
+                    self._ser = None
+                self._stop.wait(1)
+                continue
             if self._ser is None and not self._open():
                 self._stop.wait(REOPEN_DELAY_S)
                 continue
@@ -142,6 +202,9 @@ class EspCamMonitor:
                 self._ser = None
                 continue
 
+            if raw[:2] in (b"$J", b"$B", b"$E"):
+                self._snap_line(raw.decode("ascii", errors="ignore").strip())
+                continue
             st = self.parse_line(raw) if raw else None
             if st:
                 with self._lock:

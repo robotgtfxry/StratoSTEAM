@@ -26,8 +26,12 @@ def build_exec_command(sh: str) -> bytes:
     ).encode()
 
 
-def build_photo_command(sf: int = 10) -> bytes:
-    return json.dumps({"cmd": "photo", "sf": sf}, separators=(",", ":")).encode()
+def build_photo_command(sf: int = 10, cam: int = 0) -> bytes:
+    """Prośba o zdjęcie. cam=0 kamera RPi, cam=1 ESP32-CAM."""
+    cmd = {"cmd": "photo", "sf": sf}
+    if cam:
+        cmd["cam"] = 1
+    return json.dumps(cmd, separators=(",", ":")).encode()
 
 
 def build_buzzer_command(on: bool, ms: int = 0) -> bytes:

@@ -15,7 +15,7 @@ _HEADERS = {"X-API-Key": BACKEND_API_KEY}
 class CameraStore:
     def __init__(self):
         self._lock    = threading.Lock()
-        self._photo   = False          # pending photo request
+        self._photo: int | None = None   # prośba o zdjęcie: 0 kamera RPi, 1 ESP32-CAM
         self._rec     = None           # pending recording toggle (True/False) or None
         self._thread  = threading.Thread(target=self._poll, daemon=True)
 
@@ -32,7 +32,7 @@ class CameraStore:
                 )
                 if r.status_code == 200 and r.json().get("pending"):
                     with self._lock:
-                        self._photo = True
+                        self._photo = 1 if r.json().get("cam") == 1 else 0
 
                 r2 = requests.get(
                     f"{BACKEND_URL}/api/camera/record/pending",
@@ -50,11 +50,11 @@ class CameraStore:
 
             time.sleep(1.0)
 
-    def pop_photo(self) -> bool:
-        """Returns True once if a photo was requested, then clears."""
+    def pop_photo(self) -> int | None:
+        """Prośba o zdjęcie (0 kamera RPi, 1 ESP32-CAM) albo None — jednorazowo."""
         with self._lock:
             val = self._photo
-            self._photo = False
+            self._photo = None
             return val
 
     def pop_rec(self) -> bool | None:

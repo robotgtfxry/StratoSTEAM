@@ -128,7 +128,8 @@ class CameraService extends ChangeNotifier {
       };
 
   /// Wyślij żądanie zdjęcia do backendu.
-  Future<void> requestPhoto() async {
+  /// cam: 0 = kamera RPi, 1 = ESP32-CAM (słabsza jakość)
+  Future<void> requestPhoto({int cam = 0}) async {
     photoLoading = true;
     lastPhotoOk = null;
     lastPhotoError = null;
@@ -136,7 +137,7 @@ class CameraService extends ChangeNotifier {
     try {
       final r = await http
           .post(
-            Uri.parse('${_settings.serverUrl}/api/camera/photo'),
+            Uri.parse('${_settings.serverUrl}/api/camera/photo?cam=$cam'),
             headers: _headers,
           )
           .timeout(const Duration(seconds: 5));

@@ -43,6 +43,39 @@ def free_gb(path: str) -> float:
         return 0.0
 
 
+def to_webp(img, width: int, height: int, max_bytes: int, what: str = "Zdjęcie") -> bytes | None:
+    """Obraz PIL → WebP w najlepszej jakości, jaka mieści się w max_bytes (proporcje zachowane)."""
+    if not _PIL:
+        return None
+    img = img.convert("RGB")
+    k = min(width / img.width, height / img.height)
+    size = (max(1, round(img.width * k)), max(1, round(img.height * k)))
+    if img.size != size:
+        img = img.resize(size, _PilImage.LANCZOS)
+    lo, hi, best = 5, 92, None
+    while lo <= hi:                         # szukanie połówkowe jakości
+        q = (lo + hi) // 2
+        buf = io.BytesIO()
+        img.save(buf, format="WEBP", quality=q, method=4)
+        if buf.tell() <= max_bytes:
+            best, lo = (q, buf.getvalue()), q + 1
+        else:
+            hi = q - 1
+    if best is None:
+        log.error("%s: nie mieści się w %d B", what, max_bytes)
+        return None
+    log.info("%s: %dx%d q=%d %d B", what, size[0], size[1], best[0], len(best[1]))
+    return best[1]
+
+
+def jpeg_to_webp(jpeg: bytes, width: int, height: int, max_bytes: int, what: str) -> bytes | None:
+    try:
+        return to_webp(_PilImage.open(io.BytesIO(jpeg)), width, height, max_bytes, what)
+    except Exception as exc:
+        log.warning("%s: uszkodzony JPEG (%s)", what, exc)
+        return None
+
+
 class SegmentOutput(Output):
     """
     Zapis H.264 w kawałkach po segment_s, cięty na klatce kluczowej — koder powtarza
@@ -217,26 +250,10 @@ class CameraModule:
         if not self._cam or not _PIL:
             return None
         try:
-            img = self._grab()
-            if img.size != (width, height):
-                img = img.resize((width, height), _PilImage.LANCZOS)
-            lo, hi, best = 5, 92, None
-            while lo <= hi:                         # szukanie połówkowe jakości
-                q = (lo + hi) // 2
-                buf = io.BytesIO()
-                img.save(buf, format="WEBP", quality=q, method=4)
-                if buf.tell() <= max_bytes:
-                    best, lo = (q, buf.getvalue()), q + 1
-                else:
-                    hi = q - 1
-            if best is None:
-                log.error("Photo: nie mieści się w %d B", max_bytes)
-                return None
+            return to_webp(self._grab(), width, height, max_bytes, "Photo")
         except Exception as exc:
             log.error("Photo capture failed: %s", exc)
             return None
-        log.info("Photo: %dx%d q=%d %d B", width, height, best[0], len(best[1]))
-        return best[1]
 
     def set_flight(self, on: bool) -> None:
         """Lot: ostrość na nieskończoność. Na ziemi: autofokus."""

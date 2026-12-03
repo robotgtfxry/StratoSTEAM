@@ -670,7 +670,7 @@ void handleIncoming() {
     if (strcmp(cmd, "photo") == 0) {
         imgSf = constrain((int)(doc["sf"] | LORA_SF), 7, 12);
         Serial.printf("[ESP32] photo cmd sf=%d → RPi\n", imgSf);
-        sendToRpi(String("{\"cmd\":\"photo\",\"sf\":") + imgSf + "}");
+        sendToRpi(raw);                         // w całości — pole "cam" wybiera kamerę
         return;
     }
 

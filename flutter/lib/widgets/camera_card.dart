@@ -81,6 +81,22 @@ class CameraCard extends StatelessWidget {
             ),
           ),
 
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            height: 40,
+            child: OutlinedButton.icon(
+              icon: const Icon(Icons.camera_outdoor, size: 18),
+              label: const Text('Zdjęcie z ESP-CAM'),
+              onPressed: cam.photoLoading
+                  ? null
+                  : () async {
+                      if (!await requirePin(context)) return;
+                      cam.requestPhoto(cam: 1);
+                    },
+            ),
+          ),
+
           // Status wysłania żądania
           if (cam.lastPhotoOk != null) ...[
             const SizedBox(height: 6),

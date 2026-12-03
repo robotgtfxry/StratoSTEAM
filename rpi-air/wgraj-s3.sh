@@ -9,9 +9,10 @@
 B=/home/admin/StratoSTEAM/esp32/.pio/build/esp32-s3-devkitc-1
 T=/home/admin/.platformio/packages/tool-esptool/esptool
 APP0=/home/admin/.platformio/packages/framework-arduinoespressif32/tools/partitions/boot_app0.bin
-P=$(pgrep -f "^/home/admin/StratoSTEAM/rpi-air/.venv" | head -1)
-[ -n "$P" ] && kill -STOP "$P"
-trap '[ -n "$P" ] && kill -CONT "$P"' EXIT
+# Tryb serwisowy: program balonu sam zwalnia port S3 i dalej pracuje (kamera, dziennik).
+# Nie wstrzymujemy go (kill -STOP) — to potrafi zawiesić kamerę RPi.
+FLAG=/tmp/stratosteam-serwis
+touch "$FLAG"; trap 'rm -f "$FLAG"' EXIT; sleep 7
 end=$((SECONDS + 15)); PORT=""
 while [ $SECONDS -lt $end ] && [ -z "$PORT" ]; do
     for p in /dev/ttyACM*; do
@@ -32,6 +33,4 @@ if [ -n "$PORT" ]; then
 else
     echo "== S3 nie jest w trybie wgrywania: nacisnij BOOT+RESET (pusc BOOT) i uruchom skrypt ponownie"
 fi
-[ -n "$P" ] && kill -CONT "$P" && kill -INT "$P"
-trap - EXIT
 echo "== koniec $(date +%T)"

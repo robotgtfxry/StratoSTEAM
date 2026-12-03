@@ -347,6 +347,9 @@ class Photo(tk.Frame):
                               fg=FG, activebackground=LINE, activeforeground=FG, relief="flat",
                               font=(FONT, 9), padx=8, pady=1)
         self._btn.pack(side="right")
+        tk.Button(head, text="Zdjęcie ESP-CAM", command=lambda: self._request("esp"), bg="#21262d",
+                  fg=FG, activebackground=LINE, activeforeground=FG, relief="flat",
+                  font=(FONT, 9), padx=8, pady=1).pack(side="right", padx=(0, 4))
         self._auto = tk.BooleanVar(value=os.path.exists(AUTO_PATH))
         tk.Checkbutton(head, text=f"auto co {AUTO_S // 60} min", variable=self._auto,
                        command=self._set_auto, bg=CARD, fg=DIM, selectcolor=BG, font=(FONT, 9),
@@ -364,11 +367,11 @@ class Photo(tk.Frame):
         self._view.pack(fill="both", expand=True, padx=8, pady=2)
         self._view.bind("<Button-1>", lambda _e: self._toggle_big())
 
-    def _request(self) -> None:
+    def _request(self, cam: str = "rpi") -> None:
         self._live_on.set(False)
         try:
             with open(REQUEST_PATH, "w", encoding="utf-8") as f:
-                f.write(str(time.time()))
+                f.write(f"{cam} {time.time()}")
         except OSError as e:
             self._info.config(text=f"nie mogę wysłać prośby: {e}", fg=BAD)
 
@@ -413,8 +416,9 @@ class Photo(tk.Frame):
                 pass
             if ph:
                 kb = f"{ph['bytes'] / 1024:.1f} kB"
+                which = "ESP-CAM" if ph.get("id", 0) >= 126 else "RPi"
                 if ph["done"]:
-                    text, color = f"zdjęcie LoRa: całe, {kb}, {ago(now - ph['ts'])} temu", OK
+                    text, color = f"zdjęcie LoRa ({which}): całe, {kb}, {ago(now - ph['ts'])} temu", OK
                 elif ph["failed"]:
                     text, color = f"nie udało się: {ph['got']}/{ph['total']} pakietów", BAD
                 else:

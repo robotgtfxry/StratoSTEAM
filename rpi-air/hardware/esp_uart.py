@@ -5,6 +5,7 @@ RX: commands from ESP32 (photo request, cam_rec toggle).
 """
 import base64
 import json
+import os
 import logging
 import termios
 import time
@@ -19,6 +20,7 @@ from sensors import Bme280Data, Ms5611Data, Bno085Data, Ina219Data
 log = logging.getLogger(__name__)
 
 S3_USB_IDS = {(0x1A86, 0x55D3)}     # CH343 na płytce ESP32-S3 (kamera ma inny: CH340)
+SERVICE_FLAG = "/tmp/stratosteam-serwis"   # tryb serwisowy — port wolny dla wgrywania
 CHECK_S = 5                         # co ile sprawdzać, czy kabel USB się pojawił / zniknął
 
 
@@ -43,6 +45,11 @@ class EspUartSender:
     def _select(self) -> None:
         """Otwiera USB, a gdy go nie ma — UART. Błędy nie mogą zatrzymać lotu."""
         self._next_check = time.monotonic() + CHECK_S
+        if os.path.exists(SERVICE_FLAG):        # tryb serwisowy: port wolny dla wgrywania S3
+            if self._ser is not None:
+                log.info("ESP32: tryb serwisowy — zwalniam port")
+            self._drop()
+            return
         try:
             want = (find_s3_usb() if self._use_usb else None) or self._uart_port
             if self._ser is not None and want == self._name:
@@ -128,6 +135,8 @@ class EspUartSender:
 
     def read_cmd(self) -> dict | None:
         """Non-blocking read of one JSON command from ESP32. Returns dict or None."""
+        if time.monotonic() >= self._next_check:
+            self._select()
         if self._ser is None:
             return None
         try:

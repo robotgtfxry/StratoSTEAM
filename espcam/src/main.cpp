@@ -16,6 +16,10 @@
  *   ok = kamera działa, sd = karta SD zamontowana, rec = trwa zapis,
  *   fps = średnia liczba klatek/s od poprzedniego statusu
  * RPi parsuje tylko linie zaczynające się od "$S".
+ *
+ * Zdjęcie na polecenie: RPi wysyła linię "SNAP", kamera odsyła klatkę JPEG (jakość
+ * SNAP_JPEG_QUALITY) w base64:
+ *   $J{"len":12345}   $B<base64>   ...   $E
  */
 
 #include <Arduino.h>
@@ -23,6 +27,7 @@
 #include "esp_camera.h"
 #include "SD_MMC.h"
 #include "FS.h"
+#include "mbedtls/base64.h"
 
 // ─── Pinout AI-Thinker ESP32-CAM ─────────────────────────────────────────────
 #define PWDN_GPIO_NUM   32
@@ -380,9 +385,52 @@ void setup() {
   }
 }
 
+// ─── Zdjęcie dla RPi ─────────────────────────────────────────────────────────
+static bool g_snapReq = false;
+
+void readCommands() {
+  static String line;
+  while (Serial.available()) {
+    const char ch = (char)Serial.read();
+    if (ch == '\n' || ch == '\r') {
+      if (line == "SNAP") g_snapReq = true;
+      line = "";
+    } else if (line.length() < 16) {
+      line += ch;
+    }
+  }
+}
+
+void sendSnapshot() {
+  sensor_t *s = esp_camera_sensor_get();
+  if (s) s->set_quality(s, SNAP_JPEG_QUALITY);
+  camera_fb_t *fb = esp_camera_fb_get();           // stara klatka z bufora — wyrzuć
+  if (fb) esp_camera_fb_return(fb);
+  fb = esp_camera_fb_get();
+  if (s) s->set_quality(s, JPEG_QUALITY);
+  if (!fb) { Serial.println("$J{\"len\":0}"); Serial.println("$E"); return; }
+  Serial.printf("$J{\"len\":%u}\n", (unsigned)fb->len);
+  unsigned char out[520];
+  for (size_t off = 0; off < fb->len; off += 384) {
+    size_t n = min((size_t)384, fb->len - off), olen = 0;
+    mbedtls_base64_encode(out, sizeof(out) - 1, &olen, fb->buf + off, n);
+    out[olen] = 0;
+    Serial.print("$B");
+    Serial.println((char *)out);
+  }
+  Serial.println("$E");
+  esp_camera_fb_return(fb);
+}
+
 // ─── Loop ────────────────────────────────────────────────────────────────────
 void loop() {
   unsigned long now = millis();
+
+  readCommands();
+  if (g_snapReq && g_cam_ok) {
+    g_snapReq = false;
+    sendSnapshot();
+  }
 
   // ── Capture klatki ──────────────────────────────────────────────────────
   static unsigned long lastCapture = 0;

@@ -86,6 +86,16 @@ FLIGHT_FLAG        = "/home/admin/.stratosteam-lot"
 # Harmonogram nagrywania filmu z aplikacji (rec_plan.py)
 REC_PLAN_PATH      = "/home/admin/.stratosteam-plan.json"
 
+# Tryb serwisowy: gdy ten plik istnieje, program zwalnia porty USB do S3 i ESP32-CAM
+# (wgrywanie firmware bez zatrzymywania programu). W /tmp — znika po restarcie RPi.
+SERVICE_FLAG       = "/tmp/stratosteam-serwis"
+
+# Zdjęcia z ESP32-CAM: słaba jakość, żeby nie zajmowały miejsca
+ESPCAM_PHOTO_DIR   = "/home/admin/stratosteam-espcam"
+ESPCAM_SNAP_S      = 60          # co tyle zapis zdjęcia z ESP32-CAM na kartę RPi
+ESPCAM_LOCAL_SIZE  = (320, 240)  # rozmiar zapisywanego zdjęcia
+ESPCAM_LOCAL_BYTES = 4000        # najwyżej tyle bajtów na zdjęcie (ok. 0,25 MB na godzinę)
+
 # Dziennik lotu na karcie (CSV + JSONL) — wszystko, także bez łączności z ziemią
 FLIGHT_LOG_DIR     = "/home/admin/stratosteam-logi"
 LOG_INTERVAL_S     = 1

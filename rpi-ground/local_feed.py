@@ -61,7 +61,8 @@ class LocalFeed:
     def photo_done(self, blob: bytes) -> str:
         """Całe, sprawdzone zdjęcie. Zwraca ścieżkę pliku na karcie."""
         self._write(PHOTO_PATH, blob)
-        path = os.path.join(self._log_dir, time.strftime("foto-%Y%m%d-%H%M%S.webp"))
+        esp = (self._state.get("photo") or {}).get("id", 0) >= 126       # 126–250 = ESP32-CAM
+        path = os.path.join(self._log_dir, time.strftime(("foto-esp-" if esp else "foto-") + "%Y%m%d-%H%M%S.webp"))
         self._write(path, blob)
         return path
 
@@ -133,34 +134,39 @@ class LocalFeed:
                 pass
         return out
 
-    def pop_photo(self) -> bool:
-        """Czy wysłać teraz prośbę o zdjęcie: kliknięcie, ponowienie albo tryb automatyczny."""
+    def pop_photo(self) -> int | None:
+        """Prośba o zdjęcie do wysłania teraz (kliknięcie, ponowienie, tryb automatyczny):
+        0 = kamera RPi, 1 = ESP32-CAM, None = nic."""
         st, now = self._state, time.time()
+        clicked = False
         try:
+            with open(REQUEST_PATH, encoding="utf-8") as f:
+                cam_req = 1 if "esp" in f.read() else 0
             os.remove(REQUEST_PATH)
             clicked = True
+            st["photo_cam"] = cam_req
         except OSError:
-            clicked = False
+            pass
 
         if clicked:
             st["photo_try"] = 0
         elif st["photo_req"]:
             if now - self._last_req < RETRY_S:
-                return False
+                return None
             if st["photo_try"] >= MAX_TRIES:        # RPi balonu nie odpowiada
                 st.update(photo_req=None, photo_fail=now)
-                return False
+                return None
         else:
             ph = st["photo"]
             receiving = ph and not ph["done"] and not ph["failed"]
             if receiving or not os.path.exists(AUTO_PATH) or now - self._last_req < AUTO_S:
-                return False
+                return None
             st["photo_try"] = 0
         st["photo_try"] += 1
         st["photo_req"] = st["photo_req"] if st["photo_try"] > 1 else now
         st["photo_fail"] = None
         self._last_req = now
-        return True
+        return st.get("photo_cam", 0) if clicked or st["photo_try"] > 1 else 0
 
     def _write(self, path: str, data: bytes) -> None:
         try:

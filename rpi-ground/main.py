@@ -76,6 +76,11 @@ logging.basicConfig(
 log = logging.getLogger("ground")
 
 
+def _first(*vals):
+    """Pierwsza wartość różna od None (0 = kamera RPi też się liczy)."""
+    return next((v for v in vals if v is not None), None)
+
+
 def receive_burst(lora, photo: PhotoRx, feed: LocalFeed, sf: int, count: int) -> None:
     """Seria pakietów zdjęcia na innym SF. Zawsze wraca na zwykły SF."""
     per_pkt = airtime(sf, 244) + 0.08
@@ -287,9 +292,9 @@ def main():
                             )
 
                 # ── Komendy kamery (ESP32 zawsze słucha, więc nadaj w każdym oknie) ──
-                if camera_s.pop_photo():
-                    ok = lora.send_command(build_photo_command())
-                    log.info("Camera photo cmd sent ok=%s", ok)
+                if (pc_cam := camera_s.pop_photo()) is not None:
+                    ok = lora.send_command(build_photo_command(cam=pc_cam))
+                    log.info("Camera photo cmd cam=%d sent ok=%s", pc_cam, ok)
                 else:
                     rec = camera_s.pop_rec()
                     if rec is not None:
@@ -341,10 +346,10 @@ def main():
                 elif (pc := photo.command(choose_sf(last_snr))) is not None:
                     ok = lora.send_command(build_raw_command(pc))
                     log.info("Zdjęcie %s → ESP32 ok=%s", pc, ok)
-                elif not photo.receiving and (feed.pop_photo() or camera_s.pop_photo()):
+                elif not photo.receiving and (pcam := _first(feed.pop_photo(), camera_s.pop_photo())) is not None:
                     sf = choose_sf(last_snr)
-                    ok = lora.send_command(build_photo_command(sf))
-                    log.info("Camera photo cmd sf=%d → ESP32 ok=%s", sf, ok)
+                    ok = lora.send_command(build_photo_command(sf, pcam))
+                    log.info("Camera photo cmd sf=%d cam=%s → ESP32 ok=%s", sf, "ESP32-CAM" if pcam else "RPi", ok)
                 elif (rec := camera_s.pop_rec()) is not None:
                     ok = lora.send_command(build_cam_rec_command(rec))
                     log.info("Camera rec cmd on=%s → ESP32 ok=%s", rec, ok)
