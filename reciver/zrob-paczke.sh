@@ -1,10 +1,10 @@
 #!/bin/bash
 # Buduje instalator odbiornika w JEDNYM pliku (program spakowany w środku, bez internetu):
-#   bash reciver/zrob-paczke.sh  →  stratosteam-reciver.sh  (obok katalogu repo)
+#   bash reciver/zrob-paczke.sh  →  reciver/stratosteam-reciver.sh
 # Na Raspberry:  sudo bash stratosteam-reciver.sh
 set -e
 SRC=$(cd "$(dirname "$0")" && pwd)
-OUT=${1:-$SRC/../../stratosteam-reciver.sh}
+OUT=${1:-$SRC/stratosteam-reciver.sh}
 TMP=$(mktemp -d)
 mkdir "$TMP/stratosteam-reciver"
 cp "$SRC"/*.py "$SRC"/config.ini "$SRC"/install.sh "$SRC"/README.md "$TMP/stratosteam-reciver/"

@@ -15,7 +15,8 @@ stacji i nie wymaga licencji do nadawania. Działa na dowolnej Raspberry Pi z mo
 - przywraca moduł po zakłóceniu, nie zapełnia karty (zdjęcia stają przy 300 MB wolnego).
 
 ## Instalacja — jeden plik, bez internetu
-1. Skopiuj `stratosteam-reciver.sh` na Raspberry (pendrive, scp).
+1. Skopiuj `reciver/stratosteam-reciver.sh` na Raspberry (pendrive, scp) albo pobierz z internetem:
+   `wget https://raw.githubusercontent.com/robotgtfxry/StratoSTEAM/main/reciver/stratosteam-reciver.sh`
 2. `sudo bash stratosteam-reciver.sh`
 
 Instalator sam sprawdza system, włącza SPI, szuka modułu LoRa, instaluje program, zakłada
@@ -24,7 +25,7 @@ i sprawdza, że odbiór działa — na końcu podsumowanie OK / uwagi / błędy.
 Jeśli trzeba było włączyć SPI, zaproponuje restart. Ponowne uruchomienie = aktualizacja
 (Twoje `config.ini` zostaje). Stan w dowolnej chwili: `python3 /opt/stratosteam-reciver/reciver.py status`.
 
-Instalator buduje się z repo: `bash reciver/zrob-paczke.sh`.
+Po zmianach w programie odbuduj instalator: `bash reciver/zrob-paczke.sh`.
 
 ## Podgląd
 - **okno**: ikona „Odbiornik LoRa (okno)” albo `python3 /opt/stratosteam-reciver/reciver.py gui`
