@@ -14,12 +14,17 @@ stacji i nie wymaga licencji do nadawania. Działa na dowolnej Raspberry Pi z mo
   - `zdjecia/foto-…webp` — odebrane zdjęcia (`foto-esp-…` z ESP32-CAM),
 - przywraca moduł po zakłóceniu, nie zapełnia karty (zdjęcia stają przy 300 MB wolnego).
 
-## Instalacja (bez internetu)
-1. Skopiuj `stratosteam-reciver.tar.gz` na Raspberry (pendrive).
-2. `tar xzf stratosteam-reciver.tar.gz && cd stratosteam-reciver && sudo bash install.sh`
-3. Jeśli instalator każe — `sudo reboot` (włączenie SPI).
+## Instalacja — jeden plik, bez internetu
+1. Skopiuj `stratosteam-reciver.sh` na Raspberry (pendrive, scp).
+2. `sudo bash stratosteam-reciver.sh`
 
-Od tej chwili odbiór działa sam od włączenia zasilania (usługa `stratosteam-reciver`).
+Instalator sam sprawdza system, włącza SPI, szuka modułu LoRa, instaluje program, zakłada
+usługę (odbiór i zapis od włączenia zasilania), ikony i autostart okna, uruchamia usługę
+i sprawdza, że odbiór działa — na końcu podsumowanie OK / uwagi / błędy.
+Jeśli trzeba było włączyć SPI, zaproponuje restart. Ponowne uruchomienie = aktualizacja
+(Twoje `config.ini` zostaje). Stan w dowolnej chwili: `python3 /opt/stratosteam-reciver/reciver.py status`.
+
+Instalator buduje się z repo: `bash reciver/zrob-paczke.sh`.
 
 ## Podgląd
 - **okno**: ikona „Odbiornik LoRa (okno)” albo `python3 /opt/stratosteam-reciver/reciver.py gui`

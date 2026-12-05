@@ -8,6 +8,7 @@ StratoSTEAM — odbiornik LoRa (tylko nasłuch, nic nie nadaje).
   python3 reciver.py tui     podgląd w trybie tekstowym (terminal, SSH)
   python3 reciver.py gui     okno graficzne
   python3 reciver.py test    sprawdzenie modułu LoRa i 30 s nasłuchu
+  python3 reciver.py status  czy wszystko działa (usługa, moduł, odbiór)
 
 Podgląd (tui/gui) pokazuje dane z działającej usługi. Gdy usługa nie działa, sam uruchamia
 odbiór — więc wystarczy jedno polecenie na dowolnej Raspberry z modułem SX127x.
@@ -313,6 +314,36 @@ def test(cfg) -> None:
     rx.radio.close()
 
 
+def status() -> int:
+    """Krótkie podsumowanie: usługa, moduł, odbiór. Kod wyjścia 0 = wszystko działa."""
+    st = read_state()
+    try:
+        active = subprocess.run(["systemctl", "is-active", "stratosteam-reciver"], capture_output=True,
+                                text=True, timeout=3).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        active = "?"
+    ok = True
+
+    def line(good: bool | None, text: str) -> None:
+        nonlocal ok
+        mark = "OK " if good else "?  " if good is None else "BŁĄD"
+        ok = ok and good is not False
+        print(f"  [{mark:4}] {text}")
+
+    print("StratoSTEAM — odbiornik LoRa")
+    line(bool(spi_devices()), "SPI: " + (", ".join(spi_devices()) or "wyłączone — sudo raspi-config → Interface → SPI, potem restart"))
+    line(active == "active", f"usługa stratosteam-reciver: {active}")
+    fresh = bool(st and time.time() - st.get("alive", 0) < FRESH_S)
+    line(fresh, "odbiór działa" + (f", moduł na {st.get('spi')}" if fresh else " — brak modułu albo usługa stoi (journalctl -u stratosteam-reciver)"))
+    if fresh:
+        age = time.time() - st["last_rx"] if st.get("last_rx") else None
+        line(None if age is None else age < 60,
+             "pakiety z sondy: " + (f"{st['packets']}, ostatni {ago(age)} temu, SF{st.get('home_sf')}" if age is not None
+                                    else "jeszcze żadnego (sonda wyłączona albo poza zasięgiem — to nie błąd instalacji)"))
+        line(st.get("free_mb", 0) > 300, f"miejsce na dane: {st.get('free_mb', 0) / 1000:.1f} GB wolnego w {st.get('dir')}")
+    return 0 if ok else 1
+
+
 def main() -> None:
     cmd = sys.argv[1] if len(sys.argv) > 1 else "gui" if os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY") else "tui"
     cfg = load_config()
@@ -328,6 +359,8 @@ def main() -> None:
         tui(cfg)
     elif cmd == "gui":
         gui(cfg)
+    elif cmd == "status":
+        sys.exit(status())
     elif cmd == "test":
         test(cfg)
     else:
