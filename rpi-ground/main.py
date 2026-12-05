@@ -120,6 +120,7 @@ def main():
     last_snr: float | None = None
     buzzer: list[tuple[bool, int]] = []      # komendy buzzera z okna
     cal_queue: list[bytes] = []              # kalibracja z okna (tylko w PRZYGOTOWANIU)
+    last_msg: str | None = None              # balon powtarza wiadomość w beaconach ~20 s — pokaż raz
 
     # TODO(HF): do zrobienia — brak filtra, nadajnik wyłączony (HF_ENABLED w config.py).
     # Import tutaj, bo HfController od razu otwiera SPI1, którego bez nadajnika nie ma.
@@ -205,8 +206,10 @@ def main():
             if from_esp32:
                 packet = expand_beacon(packet)
                 radio.on_packet(lora, packet)
-                if packet.get("msg"):
-                    feed.note(str(packet["msg"]))
+                if packet.get("msg") != last_msg:
+                    last_msg = packet.get("msg")
+                    if last_msg:
+                        feed.note(str(last_msg))
                 last_snr = snr
                 if "q" in packet:
                     photo.from_beacon(packet.pop("q"))
