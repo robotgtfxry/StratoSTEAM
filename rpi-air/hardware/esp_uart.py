@@ -93,7 +93,8 @@ class EspUartSender:
              hf_dbfs: float | None = None,
              espcam_status: list | None = None,
              cpu_temp_c: float | None = None,
-             rec_plan: list | None = None) -> None:
+             rec_plan: list | None = None,
+             msg: str | None = None) -> None:
         payload = {
             "temp": bme.temperature_c,
             "hum":  bme.humidity_pct,
@@ -117,6 +118,8 @@ class EspUartSender:
             payload["tcpu"] = cpu_temp_c
         if rec_plan is not None:              # [nr harmonogramu, film nagrywa 0/1]
             payload["rp"] = rec_plan
+        if msg:                               # krótka wiadomość dla ziemi (S3 dokłada ją do beaconu)
+            payload["msg"] = msg[:44]
         # espcam_status: [ok, rec, frames, free_mb] — jedna kamera ESP32-CAM
         if espcam_status:
             payload["ec"] = espcam_status

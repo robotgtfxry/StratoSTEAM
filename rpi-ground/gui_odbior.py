@@ -184,6 +184,8 @@ class MissionBar(tk.Frame):
         self._phase.pack(side="left", padx=12, pady=5)
         self._clock = tk.Label(self, text="", bg=CARD, fg=FG, font=(FONT, 15, "bold"))
         self._clock.pack(side="left", padx=8)
+        tk.Button(self, text="Kalibracja", command=lambda: Calibration(self.winfo_toplevel()),
+                  **self._BTN).pack(side="right", padx=4, pady=4)
         tk.Button(self, text="Procedura startu", command=on_open, bg="#238636", fg="white",
                   activebackground=OK, activeforeground="white", relief="flat",
                   font=(FONT, 10, "bold"), padx=10).pack(side="right", padx=10, pady=4)
@@ -234,6 +236,146 @@ class MissionBar(tk.Frame):
         if m.get("max_alt") is not None and m.get("phase") != PREP:
             bits.append(f"szczyt {m['max_alt']:.0f} m")
         self._info.config(text="   ".join(bits))
+
+
+class Calibration(tk.Toplevel):
+    """Kalibracja barometrów i akcelerometru balonu przez LoRa. Tylko w PRZYGOTOWANIU —
+    balon i tak odmówi w trybie lotu albo gdy ciśnienie wskazuje, że nie stoi na ziemi."""
+
+    _open: "Calibration | None" = None
+
+    def __new__(cls, parent):
+        if cls._open is not None and cls._open.winfo_exists():
+            cls._open.lift()
+            return cls._open
+        return super().__new__(cls)
+
+    def __init__(self, parent):
+        if Calibration._open is self:
+            return
+        super().__init__(parent, bg=BG)
+        Calibration._open = self
+        self.title("StratoSTEAM — kalibracja czujników")
+        self.geometry("560x640")
+        self._btns: list[tk.Button] = []
+        tk.Label(self, text="Tylko w PRZYGOTOWANIU, balon nieruchomo na ziemi.\n"
+                 "Balon odmówi w trybie lotu i powyżej ok. 1,5 km.", bg=BG, fg=WARN,
+                 font=(FONT, 10), justify="left").pack(fill="x", padx=14, pady=(10, 4))
+        self._phase = tk.Label(self, text="", bg=BG, fg=DIM, font=(FONT, 10, "bold"))
+        self._phase.pack(fill="x", padx=14)
+
+        box = self._box("Barometry (BME280, BMP180)")
+        self._ref = self._entry(box, "Ciśnienie wzorcowe w miejscu balonu [hPa]")
+        self._btn(box, "Kalibruj ciśnienie", self._pressure)
+        self._qnh = self._entry(box, "albo QNH z lotniska [hPa]")
+        self._elev = self._entry(box, "i wysokość miejsca startu n.p.m. [m]")
+        row = tk.Frame(box, bg=CARD)
+        row.pack(fill="x", padx=10, pady=(2, 8))
+        self._btn(row, "Kalibruj z QNH i wysokości", self._pressure_qnh, side="left")
+        self._btn(row, "Ustaw tylko QNH", self._qnh_only, side="left")
+
+        box = self._box("Akcelerometr (MPU-6050)")
+        tk.Label(box, text="Ułóż płytkę wskazaną osią W GÓRĘ, odczekaj 10 s nieruchomo i kliknij.\n"
+                 "Po wszystkich 6 pozycjach: „Oblicz”.", bg=CARD, fg=DIM, font=(FONT, 9),
+                 justify="left").pack(fill="x", padx=10)
+        row = tk.Frame(box, bg=CARD)
+        row.pack(fill="x", padx=10, pady=4)
+        for pos in ("x+", "x-", "y+", "y-", "z+", "z-"):
+            self._btn(row, pos.upper(), lambda p=pos: self._accel(p), side="left")
+        row = tk.Frame(box, bg=CARD)
+        row.pack(fill="x", padx=10, pady=(2, 8))
+        self._btn(row, "Oblicz (po 6 pozycjach)", lambda: self._accel("oblicz"), side="left")
+        self._btn(row, "Szybko: płasko, Z w górę", lambda: self._accel("poziom"), side="left")
+
+        box = self._box("Usuń kalibrację")
+        row = tk.Frame(box, bg=CARD)
+        row.pack(fill="x", padx=10, pady=(2, 8))
+        self._btn(row, "Barometry", lambda: self._reset("cisn"), side="left")
+        self._btn(row, "Akcelerometr", lambda: self._reset("akcel"), side="left")
+
+        tk.Label(self, text="Odpowiedź balonu:", bg=BG, fg=DIM, font=(FONT, 10)).pack(fill="x", padx=14, pady=(10, 0))
+        self._msg = tk.Label(self, text="—", bg=BG, fg=FG, font=(FONT, 12, "bold"), anchor="w", justify="left",
+                             wraplength=520)
+        self._msg.pack(fill="x", padx=14)
+        self._tick()
+
+    def _box(self, title: str) -> tk.Frame:
+        f = tk.Frame(self, bg=CARD, highlightbackground=LINE, highlightthickness=1)
+        f.pack(fill="x", padx=12, pady=(10, 0))
+        tk.Label(f, text=title, bg=CARD, fg=BLUE, font=(FONT, 11, "bold"), anchor="w").pack(fill="x", padx=10, pady=(6, 2))
+        return f
+
+    def _entry(self, parent, label: str) -> tk.Entry:
+        row = tk.Frame(parent, bg=CARD)
+        row.pack(fill="x", padx=10, pady=2)
+        tk.Label(row, text=label, bg=CARD, fg=FG, font=(FONT, 10), anchor="w").pack(side="left")
+        e = tk.Entry(row, width=10, bg=BG, fg=FG, insertbackground=FG, relief="flat", font=(FONT, 11))
+        e.pack(side="right")
+        return e
+
+    def _btn(self, parent, text: str, cmd, side: str = "top") -> None:
+        b = tk.Button(parent, text=text, command=cmd, bg="#21262d", fg=FG, activebackground=LINE,
+                      activeforeground=FG, relief="flat", font=(FONT, 10), padx=8)
+        b.pack(side=side, padx=(0, 6), pady=2, anchor="w")
+        self._btns.append(b)
+
+    @staticmethod
+    def _num(e: tk.Entry, lo: float, hi: float, name: str) -> float | None:
+        try:
+            v = float(e.get().strip().replace(",", "."))
+        except ValueError:
+            messagebox.showerror("Kalibracja", f"Wpisz {name}.")
+            return None
+        if not lo <= v <= hi:
+            messagebox.showerror("Kalibracja", f"{name}: {v} poza zakresem {lo}–{hi}.")
+            return None
+        return v
+
+    def _send(self, question: str, **cmd) -> None:
+        if messagebox.askyesno("Kalibracja", question + "\n\nWysłać do balonu?", parent=self,
+                               icon="warning", default="no"):
+            send_cmd({"a": "cal", **cmd})
+
+    def _pressure(self) -> None:
+        if (v := self._num(self._ref, 800, 1100, "ciśnienie wzorcowe")) is not None:
+            self._send(f"Poprawka obu barometrów do {v:.2f} hPa (z pomiarów z ostatnich 10 s).", op="cisn", v=v)
+
+    def _pressure_qnh(self) -> None:
+        q = self._num(self._qnh, 900, 1100, "QNH")
+        h = q is not None and self._num(self._elev, -100, 3000, "wysokość miejsca")
+        if q is not None and h is not False and h is not None:
+            self._send(f"Wzorzec z QNH {q:.1f} hPa i wysokości {h:.0f} m; QNH zostanie też ustawione.",
+                       op="cisn", qnh=q, h=h)
+
+    def _qnh_only(self) -> None:
+        if (q := self._num(self._qnh, 900, 1100, "QNH")) is not None:
+            self._send(f"Ustawić QNH {q:.1f} hPa (wysokość z ciśnienia)?", op="qnh", v=q)
+
+    def _accel(self, pos: str) -> None:
+        text = {"oblicz": "Policzyć poprawki akcelerometru z 6 zapisanych pozycji?",
+                "poziom": "Płytka leży płasko, oś Z w górę, nieruchomo od 10 s?"}.get(
+            pos, f"Płytka osią {pos.upper()} skierowaną w górę, nieruchomo od 10 s?")
+        self._send(text, op="akcel", p=pos)
+
+    def _reset(self, what: str) -> None:
+        self._send("Usunąć kalibrację: " + ("barometrów (i QNH)?" if what == "cisn" else "akcelerometru?"),
+                   op="reset", p=what)
+
+    def _tick(self) -> None:
+        if not self.winfo_exists():
+            return
+        st = read_state() or {}
+        phase = (st.get("mission") or {}).get("phase")
+        ok = phase == PREP
+        self._phase.config(text=f"Faza: {phase or '—'}" + ("" if ok else " — kalibracja zablokowana"),
+                           fg=OK if ok else BAD)
+        for b in self._btns:
+            b.config(state="normal" if ok else "disabled")
+        m = st.get("rpi_msg")
+        if m:
+            bad = "odmowa" in m["text"] or "blad" in m["text"]
+            self._msg.config(text=f"{m['text']}  ({ago(time.time() - m['ts'])} temu)", fg=BAD if bad else OK)
+        self.after(1000, self._tick)
 
 
 class Procedure(tk.Toplevel):

@@ -95,6 +95,9 @@ SERVICE_FLAG       = "/tmp/stratosteam-serwis"
 ESPCAM_LORA_SIZE   = (320, 240)
 ESPCAM_LORA_BYTES  = 4000
 
+# Kalibracja barometrów i akcelerometru (rpi-air/kalibracja.py zapisuje, program wczytuje w locie)
+CALIB_PATH         = "/home/admin/.stratosteam-kalibracja.json"
+
 # Dziennik lotu na karcie (CSV + JSONL) — wszystko, także bez łączności z ziemią
 FLIGHT_LOG_DIR     = "/home/admin/stratosteam-logi"
 LOG_INTERVAL_S     = 1

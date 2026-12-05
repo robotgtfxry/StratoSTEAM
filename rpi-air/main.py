@@ -18,7 +18,7 @@ from config import (
     CAM_RECORD_DIR, CAM_PHOTO_BY_SF, FLIGHT_FLAG, PREVIEW_PORT,
     CAM_RECORD_W, CAM_RECORD_H, CAM_RECORD_FPS, CAM_RECORD_BITRATE,
     CAM_SEGMENT_S, CAM_MIN_FREE_GB, FLIGHT_LOG_DIR, LOG_INTERVAL_S, REC_PLAN_PATH,
-    ESPCAM_LORA_SIZE, ESPCAM_LORA_BYTES,
+    ESPCAM_LORA_SIZE, ESPCAM_LORA_BYTES, CALIB_PATH,
     SDR_ENABLED, SDR_TARGET_FREQ, SDR_SAMPLE_RATE, SDR_GAIN,
     SDR_FREQ_CORRECTION, SDR_MEASURE_INTERVAL_S, SDR_NUM_SAMPLES, SDR_BIN_WINDOW,
 )
@@ -28,6 +28,9 @@ from sensors import (
     Bme280Data, Ms5611Data, Bno085Data, Ina219Data,
 )
 from flight_logger import FlightLogger
+from calibration import Calibration
+import calibration as cal
+from collections import deque
 import rec_plan
 from hardware.camera import jpeg_to_webp
 from hardware import PowerSignal, EspUartSender, CameraModule, SdrReceiver, EspCamPower, EspCamMonitor, \
@@ -140,6 +143,53 @@ def cpu_temp() -> float | None:
         return None
 
 
+def run_calibration(cmd: dict, hist, calib: Calibration) -> str:
+    """
+    Kalibracja na komendę z ziemi (okno „Kalibracja” w panelu stacji). Odmawia w locie:
+    gdy jest tryb lotu (START) albo ciśnienie wskazuje, że balon nie stoi na ziemi.
+    Zwraca krótki wynik (ASCII) — idzie do ziemi w beaconie.
+    """
+    op = str(cmd.get("op", ""))
+    if os.path.exists(FLIGHT_FLAG):
+        return "KAL odmowa: tryb lotu"
+    recent = [h for h in hist if time.time() - h[0] <= 11]
+    pres = [p for h in recent for p in (h[2], h[1]) if p]
+    if pres and min(pres) < cal.MIN_GROUND_HPA:
+        return "KAL odmowa: balon nie na ziemi"
+    c = cal.load(CALIB_PATH)
+    ppath = cal.pos_path(CALIB_PATH)
+    bme = [h[1] for h in recent if h[1]]
+    bmp = [h[2] for h in recent if h[2]]
+    acc = [h[3] for h in recent if h[3]]
+    xs, ys, zs = (list(v) for v in zip(*acc)) if acc else ([], [], [])
+    try:
+        if op == "qnh":
+            c["qnh_hpa"] = float(cmd["v"])
+            text = f"qnh {c['qnh_hpa']:.1f} OK"
+        elif op == "cisn":
+            ref = float(cmd["v"]) if "v" in cmd else cal.ref_from_qnh(float(cmd["qnh"]), float(cmd["h"]))
+            if "qnh" in cmd:
+                c["qnh_hpa"] = float(cmd["qnh"])
+            text = cal.pressure_offsets(c, bme, bmp, ref)
+        elif op == "akcel":
+            pos = str(cmd.get("p", ""))
+            if pos == "oblicz":
+                text = cal.accel_compute(c, ppath)
+            elif pos == "poziom":
+                text = cal.accel_level(c, xs, ys, zs)
+            else:
+                return "KAL " + cal.accel_position(pos, xs, ys, zs, ppath)   # bez zmiany poprawek
+        elif op == "reset":
+            text = cal.reset(c, str(cmd.get("p", "all")), ppath)
+        else:
+            return "KAL blad: nieznana operacja"
+        cal.save(c, CALIB_PATH)
+        calib.maybe_reload(force=True)
+        return "KAL " + text
+    except (ValueError, KeyError, TypeError, OSError) as e:
+        return f"KAL blad: {e}"[:44]
+
+
 def log_row(bme, ms, imu, pwr, gps: dict, gps_age, esp_vbe, lora, esp_age, tcpu, disk_free,
             video_file, ec, flight: bool) -> dict:
     """Jeden wiersz dziennika lotu (nazwy kolumn: flight_logger.FIELDS)."""
@@ -189,6 +239,9 @@ def main():
     cam  = CameraModule(CAM_RECORD_DIR, CAM_RECORD_W, CAM_RECORD_H, CAM_RECORD_FPS, CAM_RECORD_BITRATE,
                         CAM_SEGMENT_S, CAM_MIN_FREE_GB)
     flog = FlightLogger(FLIGHT_LOG_DIR)
+    calib = Calibration(CALIB_PATH)
+    raw_hist: deque = deque(maxlen=12)  # odczyty sprzed poprawki z ostatnich ~12 s — do kalibracji z ziemi
+    rpi_msg, rpi_msg_at = "", 0.0       # krótka wiadomość dla ziemi (w beaconie), np. wynik kalibracji
     plan = rec_plan.RecPlan(REC_PLAN_PATH, FLIGHT_FLAG)
     rec_override: bool | None = None    # ręczne Zatrzymaj/Wznów z aplikacji — do nowego planu
     sdr  = SdrReceiver(
@@ -291,6 +344,10 @@ def main():
                     rec_override = bool(cmd.get("on", False))
                     log.info("Film ręcznie: %s (do następnego harmonogramu)", "włącz" if rec_override else "wyłącz")
 
+                elif c == "cal":
+                    rpi_msg, rpi_msg_at = run_calibration(cmd, raw_hist, calib), now
+                    log.info("Kalibracja z ziemi %s → %s", cmd, rpi_msg)
+
                 elif c == "rec_plan":
                     if (new := rec_plan.validate(cmd)) is not None:
                         plan.set(new)
@@ -354,6 +411,16 @@ def main():
                 ms_d     = ms.read()
                 imu_d    = imu.read()
                 pwr_d    = pwr.read()
+                raw_hist.append((now, bme_d.pressure_hpa if bme.ok else None,
+                                 ms_d.pressure_hpa if ms.ok else None,
+                                 (imu_d.accel_x, imu_d.accel_y, imu_d.accel_z) if imu.ok else None))
+                calib.maybe_reload()            # poprawki z kalibracja.py — bez restartu
+                if bme.ok:
+                    bme_d = calib.fix_bme(bme_d)
+                if ms.ok:
+                    ms_d = calib.fix_baro(ms_d)
+                if imu.ok:
+                    imu_d = calib.fix_accel(imu_d)
                 tcpu     = cpu_temp()
                 ec       = espcam_mon.compact()
                 disk_used, disk_free = cam.disk_usage(CAM_RECORD_DIR)
@@ -371,7 +438,8 @@ def main():
                     esp.send(bme_d, ms_d, imu_d, pwr_d,
                              disk_used_gb=disk_used, disk_free_gb=disk_free,
                              hf_dbfs=last_hf_dbfs, espcam_status=ec, cpu_temp_c=tcpu,
-                             rec_plan=[plan.plan["id"], int(cam.video_file is not None)])
+                             rec_plan=[plan.plan["id"], int(cam.video_file is not None)],
+                             msg=rpi_msg if now - rpi_msg_at < 20 else None)
                     log.info(
                         "→ESP32 temp=%.1f°C alt2=%.0fm vbat=%.2fV",
                         bme_d.temperature_c, ms_d.altitude_m, pwr_d.voltage_v,

@@ -20,7 +20,7 @@ from command_store import CommandStore
 from rpi_power_store import RpiPowerStore
 from exec_store import ExecStore
 from local_feed import LOG_DIR, LocalFeed
-from mission import Mission
+from mission import Mission, PREP
 from mission_uplink import MissionUplink
 from callsign_store import CallsignStore, RecPlanStore
 from radio_mode import RadioMode
@@ -31,7 +31,8 @@ from espcam_store import EspCamStore
 from packet import (
     build_command, build_rpi_power_command, build_exec_command,
     build_photo_command, build_cam_rec_command, build_espcam_power_command,
-    build_buzzer_command, build_callsign_command, build_flight_command, build_rec_plan_command, build_raw_command,
+    build_buzzer_command, build_callsign_command, build_flight_command, build_rec_plan_command,
+    build_cal_command, build_raw_command,
 )
 from config import BACKEND_URL, BACKEND_API_KEY, HF_ENABLED, LORA_SF
 
@@ -118,6 +119,7 @@ def main():
     outbox    = PhotoOutbox(os.path.join(LOG_DIR, "do-wyslania"))   # zdjęcia czekające na internet
     last_snr: float | None = None
     buzzer: list[tuple[bool, int]] = []      # komendy buzzera z okna
+    cal_queue: list[bytes] = []              # kalibracja z okna (tylko w PRZYGOTOWANIU)
 
     # TODO(HF): do zrobienia — brak filtra, nadajnik wyłączony (HF_ENABLED w config.py).
     # Import tutaj, bo HfController od razu otwiera SPI1, którego bez nadajnika nie ma.
@@ -144,7 +146,14 @@ def main():
     try:
         while True:
             for c in feed.commands():
-                if c.get("a") == "radio":
+                if c.get("a") == "cal":
+                    if mission.d["phase"] != PREP:
+                        feed.note("KAL odmowa: tylko w PRZYGOTOWANIU (stacja)")
+                    else:
+                        params = {k: v for k, v in c.items() if k in ("v", "p", "qnh", "h")}
+                        cal_queue.append(build_cal_command(str(c.get("op")), **params))
+                        feed.note("KAL wysłane, czekam na odpowiedź balonu…")
+                elif c.get("a") == "radio":
                     radio.request(str(c.get("p")), "panel")
                 elif c.get("a") == "buzzer":
                     on = bool(c.get("on"))
@@ -196,6 +205,8 @@ def main():
             if from_esp32:
                 packet = expand_beacon(packet)
                 radio.on_packet(lora, packet)
+                if packet.get("msg"):
+                    feed.note(str(packet["msg"]))
                 last_snr = snr
                 if "q" in packet:
                     photo.from_beacon(packet.pop("q"))
@@ -317,6 +328,10 @@ def main():
                     ok = lora.send_command(rc)
                     radio.sent(lora, rc)
                     log.info("Radio %s → ESP32 ok=%s", rc.decode(), ok)
+                elif cal_queue:
+                    cc = cal_queue.pop(0)
+                    ok = lora.send_command(cc)
+                    log.info("Kalibracja %s → ESP32 ok=%s", cc.decode(), ok)
                 elif (pwr_cmd := rpi_power.pop()) is not None:
                     ok = lora.send_command(build_rpi_power_command(pwr_cmd))
                     log.info("RPi power cmd → ESP32 on=%s ok=%s", pwr_cmd, ok)

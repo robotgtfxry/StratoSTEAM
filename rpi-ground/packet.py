@@ -53,6 +53,11 @@ def build_rec_plan_command(plan: dict) -> bytes:
                        "w": plan["w"]}, separators=(",", ":")).encode()
 
 
+def build_cal_command(op: str, **params) -> bytes:
+    """Kalibracja czujników balonu: op = qnh | cisn | akcel | reset (balon odmówi w locie)."""
+    return json.dumps({"cmd": "cal", "op": op, **params}, separators=(",", ":")).encode()
+
+
 def build_flight_command(on: bool) -> bytes:
     return json.dumps({"cmd": "flight", "on": on}, separators=(",", ":")).encode()
 

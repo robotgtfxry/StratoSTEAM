@@ -111,6 +111,8 @@ struct RpiData {
     int   ecOk = 0, ecRec = 0;
     long  ecFrames = 0, ecFreeMb = 0;
     int   rpId = -1, rpRec = 0;   // harmonogram filmu: numer i czy film się nagrywa
+    char  msg[48] = "";           // krótka wiadomość RPi dla ziemi (np. wynik kalibracji)
+    uint32_t msgAt = 0;
     bool  fresh = false;
 } rpi;
 
@@ -339,6 +341,9 @@ void parseRpiLine(const String& line) {
     rpi.dskf = doc["dskf"] | 0.0f;
     rpi.hfdb = doc["hfdb"] | -999.0f;
 
+    const char* m = doc["msg"] | "";
+    if (m[0]) { strlcpy(rpi.msg, m, sizeof(rpi.msg)); rpi.msgAt = millis(); }
+
     JsonArrayConst rp = doc["rp"];
     if (!rp.isNull() && rp.size() >= 2) { rpi.rpId = rp[0] | -1; rpi.rpRec = rp[1] | 0; }
 
@@ -515,7 +520,7 @@ bool gpsFix() {
 // ── Beacon TX ─────────────────────────────────────────────────────────────────
 // Format kompaktowy — dekoduje go rpi-ground/beacon.py (zmieniaj oba razem!):
 //   p [lat,lon,alt,sat,fix]  e [temp,hum,pres,p2,alt2]  i [roll,pit,yaw,ax,ay,az]
-//   rf [SF, odstęp beaconów w 0,1 s]  r [nr harmonogramu filmu, nagrywa]  b [vbat,imA,tcpu]  d [dsku,dskf]  h hfdb  c [ok,rec,klatki,MB]
+//   m wiadomość RPi (np. wynik kalibracji)  rf [SF, odstęp beaconów w 0,1 s]  r [nr harmonogramu filmu, nagrywa]  b [vbat,imA,tcpu]  d [dsku,dskf]  h hfdb  c [ok,rec,klatki,MB]
 //   q [id, pakiety, bajty, crc] zdjęcie gotowe do odbioru
 //   g [widoczne, maxSNR, zdania ok, zdania złe]
 //   x 1 = część pól pominięta, żeby zmieścić się w LORA_MAX_PAYLOAD
@@ -589,6 +594,7 @@ void sendBeacon() {
         JsonArray d = doc["d"].to<JsonArray>();
         d.add(rnd(rpi.dsku, 10));   d.add(rnd(rpi.dskf, 10));
         if (rpi.hfdb > -999.0f) doc["h"] = rnd(rpi.hfdb, 10);
+        if (rpi.msg[0] && millis() - rpi.msgAt < 20000) doc["m"] = rpi.msg;   // wiadomość RPi dla ziemi
         if (rpi.rpId >= 0) {                  // potwierdzenie harmonogramu filmu
             JsonArray r = doc["r"].to<JsonArray>();
             r.add(rpi.rpId);  r.add(rpi.rpRec);
@@ -728,6 +734,12 @@ void handleIncoming() {
         String fwd = String("{\"cmd\":\"espcam_pwr\",\"on\":") + (on ? "true" : "false") + "}";
         sendToRpi(fwd);
         return;
+    }
+    // Każda inna komenda (np. kalibracja "cal") idzie do RPi w całości — nowe funkcje
+    // na RPi nie wymagają wtedy zmian w S3
+    if (cmd[0]) {
+        Serial.printf("[ESP32] %s → RPi\n", cmd);
+        sendToRpi(raw);
     }
 }
 
