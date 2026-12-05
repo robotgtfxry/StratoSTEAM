@@ -16,6 +16,7 @@ Ustawienia: config.ini obok tego pliku.
 """
 import configparser
 import logging
+import math
 import os
 import subprocess
 import sys
@@ -109,6 +110,8 @@ def summary(st: dict | None) -> dict:
     else:
         status = ("SŁABY ODBIÓR", "warn")
     fix = bool(p.get("fix"))
+    acc = [p.get(k) for k in ("ax", "ay", "az")]
+    has_acc = all(isinstance(v, (int, float)) for v in acc)
     rows = [
         ("Radio", [("ostatni pakiet", f"{ago(age)} temu" if age is not None else "—"),
                    ("tryb", f"SF{st.get('home_sf')} co {st.get('iv_ms', 0) / 1000:g} s"),
@@ -125,6 +128,10 @@ def summary(st: dict | None) -> dict:
         ("Zasilanie", [("bateria", fmt(p.get("vbat"), "V", 2)), ("zasilanie S3", fmt(p.get("vbe"), "V", 2)),
                        ("temperatura RPi", fmt(p.get("tcpu"), "°C", 0)),
                        ("film", ("nagrywa" if p.get("rp_rec") else "stoi") if "rp_rec" in p else "—")]),
+        ("Orientacja", [("przechył (roll)", fmt(p.get("roll"), "°")), ("pochylenie (pitch)", fmt(p.get("pit"), "°")),
+                        ("kurs (yaw)", fmt(p.get("yaw"), "°")),
+                        ("przyspieszenie X/Y/Z", " / ".join(fmt(v) for v in acc) + " m/s²" if has_acc else "—"),
+                        ("przeciążenie", fmt(math.sqrt(sum(v * v for v in acc)) / 9.80665, "g", 2) if has_acc else "—")]),
     ]
     ph = st.get("last_photo")
     prog = "; ".join(f"id {i}: {g}/{n}" for i, g, n in st.get("photo_progress") or [])
@@ -234,7 +241,7 @@ def gui(cfg) -> None:
     right = tk.Frame(body, bg=CARD, highlightbackground="#30363d", highlightthickness=1)
     right.pack(side="right", fill="both", expand=True, padx=4, pady=4)
     cards: dict[str, dict[str, tk.Label]] = {}
-    for i, title in enumerate(("Radio", "Pozycja", "Atmosfera", "Zasilanie")):
+    for i, title in enumerate(("Radio", "Pozycja", "Atmosfera", "Zasilanie", "Orientacja")):
         f = tk.Frame(left, bg=CARD, highlightbackground="#30363d", highlightthickness=1)
         f.grid(row=i // 2, column=i % 2, sticky="nsew", padx=4, pady=4)
         left.columnconfigure(i % 2, weight=1)
