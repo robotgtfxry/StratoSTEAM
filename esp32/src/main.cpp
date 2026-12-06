@@ -44,6 +44,10 @@
 #define LED_G_PIN      18
 #define LED_B_PIN      20
 
+<<<<<<< Updated upstream
+=======
+// LEDC PWM
+>>>>>>> Stashed changes
 #define PWM_FREQ   5000
 #define PWM_BITS   8
 
@@ -68,12 +72,18 @@
 #define IMG_ROUND_MS           8000
 #define IMG_GAP_MS             4500     // okno na komendy z ziemi między seriami
 #define SHUTDOWN_WAIT_MS       20000
+<<<<<<< Updated upstream
+=======
+#define RPI_HALT_WAIT_MS       15000    // po alive=LOW przy shutdown: czas na zatrzymanie OS przed odcięciem
+#define RPI_ALIVE_LOST_MS      15000    // alive=LOW tak długo = awaria (> RestartSec=5 + start main.py)
+>>>>>>> Stashed changes
 #define RPI_AUTO_RESTART_MS    1800000UL
 #define RPI_ALIVE_LOST_MS      60000UL  // ALIVE musi zniknąć na tyle, zanim odetniemy zasilanie
                                         // (restart usługi rpi-air trwa > 5 s)
 #define RPI_HALT_DELAY_MS      10000UL  // czas na domknięcie systemu po opadnięciu ALIVE
 #define LORA_MAX_PAYLOAD       255      // limit SX1278
 #define RPI_DATA_TIMEOUT_MS    15000    // dane starsze niż 15s = RPi5 nieosiągalna
+<<<<<<< Updated upstream
 #define GPS_FIX_MAX_AGE_MS     10000    // starsza pozycja = brak fixa
 #define LORA_TX_TIMEOUT_MS     4000     // 255 B przy SF10 nadaje się ~2.3 s
 #define WDT_TIMEOUT_MS         40000    // zawieszona pętla → restart S3
@@ -81,6 +91,9 @@
 #define STATUS_INTERVAL_MS     5000     // status ESP → RPi przez UART
 #define GPS_TO_RPI_MS          1000     // pozycja GPS → RPi (dziennik lotu na karcie)
 #define NOLORA_BLINK_MS        2000     // okres mrugania LED gdy brak LoRa
+=======
+#define RPI_BOOT_TIMEOUT_MS    180000UL // czas na start RPi5 zanim brak alive = awaria
+>>>>>>> Stashed changes
 #define BATT_DIV_RATIO         2.0f
 #define BATT_VREF              3.3f
 
@@ -197,8 +210,15 @@ uint32_t imgNextRound = 0;
 bool     rpiPowered      = false;
 bool     shutdownReq     = false;
 bool     aliveDropped    = false;
+<<<<<<< Updated upstream
 bool     aliveSeen       = false;  // ALIVE był HIGH od ostatniego włączenia RPi
 uint32_t aliveLostAt     = 0;      // od kiedy ALIVE jest LOW (0 = jest HIGH)
+=======
+bool     firstBoot       = true;
+bool     rpiBooted       = false;   // RPi zgłosiła alive od ostatniego włączenia
+uint32_t rpiPowerAt      = 0;
+uint32_t aliveLowSince   = 0;       // 0 = alive HIGH (lub RPi jeszcze nie wystartowała)
+>>>>>>> Stashed changes
 uint32_t shutdownAt      = 0;
 uint32_t aliveDropAt     = 0;
 uint32_t shutdownConfirmAt = 0;
@@ -223,7 +243,10 @@ uint32_t buzzOffAt = 0;   // millis() automatycznego wyłączenia buzzera (0 = b
 
 void setBuzzer(bool on) {
     ledcWriteTone(BUZZER_PIN, on ? 2800 : 0);
+<<<<<<< Updated upstream
     if (!on) buzzOffAt = 0;
+=======
+>>>>>>> Stashed changes
 }
 
 // ── LED RGB ───────────────────────────────────────────────────────────────────
@@ -231,6 +254,7 @@ void setLed(int r, int g, int b) {
     ledcWrite(LED_R_PIN, r);
     ledcWrite(LED_G_PIN, g);
     ledcWrite(LED_B_PIN, b);
+<<<<<<< Updated upstream
 }
 
 // ── Komenda buzzer/LED: {"cmd":1,"buzzer":true,"ms":3000,"led_r":0,...} ───────
@@ -294,6 +318,8 @@ void imgFromRpi(const char* type, JsonDocument& doc) {
         Serial.printf("[ESP32] zdjęcie id=%d %u/%u B %s\n", imgId, imgGot, imgLen, ok ? "OK" : "BŁĄD");
         sendToRpi(String("{\"type\":\"imgst\",\"id\":") + imgId + ",\"ok\":" + (ok ? "true" : "false") + "}");
     }
+=======
+>>>>>>> Stashed changes
 }
 
 // ── Parser danych z RPi5 (line-delimited JSON) ────────────────────────────────
@@ -845,6 +871,9 @@ void rpiPowerOn() {
     shutdownConfirmAt = 0;
     shutdownReq  = false;
     aliveDropped = false;
+    rpiBooted    = false;
+    rpiPowerAt   = millis();
+    aliveLowSince = 0;
     Serial.println("[ESP32] RPi power ON");
 }
 
@@ -863,6 +892,8 @@ void rpiCutPower() {
     shutdownReq  = false;
     aliveDropped = true;
     aliveDropAt  = millis();
+    aliveLowSince     = 0;
+    shutdownConfirmAt = 0;
     Serial.println("[ESP32] RPi power OFF");
 }
 
@@ -890,7 +921,11 @@ void setup() {
     ledcAttach(LED_B_PIN,  PWM_FREQ, PWM_BITS);
 
     pinMode(RPI_SHTDN_PIN, OUTPUT);
+<<<<<<< Updated upstream
     pinMode(RPI_ALIVE_PIN, INPUT_PULLDOWN);   // niepodłączona linia nie może udawać ALIVE
+=======
+    pinMode(RPI_ALIVE_PIN, INPUT_PULLDOWN);
+>>>>>>> Stashed changes
     analogReadResolution(12);
     analogSetPinAttenuation(BATT_ADC_PIN, ADC_11db);
     digitalWrite(RPI_SHTDN_PIN, LOW);
@@ -920,6 +955,7 @@ void loop() {
     bool     rpiAlive = (digitalRead(RPI_ALIVE_PIN) == HIGH);
     uint32_t now      = millis();
 
+<<<<<<< Updated upstream
     retryLoRa(now);
     if (buzzOffAt && (int32_t)(now - buzzOffAt) >= 0) setBuzzer(false);
     updateNoLoraLed(now);
@@ -930,13 +966,33 @@ void loop() {
     if (now - lastGpsToRpi >= GPS_TO_RPI_MS) {
         lastGpsToRpi = now;
         sendGpsToRpi();
+=======
+    // ── Start RPi ─────────────────────────────────────────────────────────────
+    // Po włączeniu RPi bootuje ~20-40s z alive=LOW — nie odcinaj jej w tym czasie
+    if (rpiPowered && rpiAlive && !rpiBooted) {
+        rpiBooted = true;
+        if (shutdownReq) shutdownAt = now;   // shutdown zlecony w trakcie bootu — licz od teraz
+        Serial.printf("[ESP32] RPi booted after %lus\n", (now - rpiPowerAt) / 1000);
+    }
+    if (rpiPowered && !rpiBooted && (now - rpiPowerAt >= RPI_BOOT_TIMEOUT_MS)) {
+        Serial.println("[ESP32] RPi boot timeout — cutting power");
+        rpiCutPower();
+>>>>>>> Stashed changes
     }
 
     // ── Obsługa shutdown ──────────────────────────────────────────────────────
     if (shutdownReq) {
         handleIncoming();
-        if (!rpiAlive) {
+        if (rpiAlive) {
+            shutdownConfirmAt = 0;
+            if (now - shutdownAt > SHUTDOWN_WAIT_MS) {
+                Serial.println("[ESP32] Shutdown timeout — cutting power");
+                rpiCutPower();
+            }
+        } else if (rpiBooted) {
+            // RPi zdjęła alive i robi `shutdown -h now` — daj OS czas na zatrzymanie
             if (shutdownConfirmAt == 0) shutdownConfirmAt = now;
+<<<<<<< Updated upstream
             if (now - shutdownConfirmAt >= RPI_HALT_DELAY_MS) {
                 shutdownConfirmAt = 0;
                 rpiCutPower();
@@ -947,10 +1003,16 @@ void loop() {
                 Serial.println("[ESP32] Shutdown timeout — cutting power");
                 rpiCutPower();
             }
+=======
+            if (now - shutdownConfirmAt >= RPI_HALT_WAIT_MS) {
+                rpiCutPower();
+            }
+>>>>>>> Stashed changes
         }
         // nadal nadajemy beacon podczas shutdown
     }
 
+<<<<<<< Updated upstream
     // ── Utrata sygnału alive ──────────────────────────────────────────────────
     // Dopóki ALIVE nie pojawił się po włączeniu, RPi startuje (albo usługa rpi-air
     // nie działa) — zasilania nie ruszamy. Potem odcinamy dopiero po
@@ -966,6 +1028,27 @@ void loop() {
             rpiCutPower();
         }
     }
+=======
+    // ── Wykryj utratę sygnału alive ───────────────────────────────────────────
+    // Krótki spadek (np. restart usługi przez systemd) nie odcina zasilania
+    if (!shutdownReq && rpiPowered && rpiBooted) {
+        if (!rpiAlive) {
+            if (aliveLowSince == 0) {
+                aliveLowSince = now;
+                Serial.println("[ESP32] RPi alive LOW");
+            } else if (now - aliveLowSince >= RPI_ALIVE_LOST_MS) {
+                Serial.println("[ESP32] RPi alive lost — cutting power");
+                rpiCutPower();
+            }
+        } else if (aliveLowSince != 0) {
+            Serial.printf("[ESP32] RPi alive restored after %lums\n", now - aliveLowSince);
+            aliveLowSince = 0;
+        }
+    }
+
+    // Beacon czeka na pierwszy start RPi, ale nie dłużej niż do boot timeout / odcięcia
+    if (firstBoot && (rpiBooted || !rpiPowered)) firstBoot = false;
+>>>>>>> Stashed changes
 
     // ── Auto-restart RPi po 30 min ────────────────────────────────────────────
     if (!rpiPowered && aliveDropped && (now - aliveDropAt >= RPI_AUTO_RESTART_MS)) {
