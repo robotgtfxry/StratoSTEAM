@@ -79,9 +79,28 @@ Czego potrzebujemy `[DO UZUPEŁNIENIA]` (np. balon i hel, elektronika, transport
 
 ---
 
+## Model 3D — części
+
+Plik: `prezentacja/kula plastikowa złożona.obj` (z Fusiona, jednostki cm, oś Z = góra, kula Ø 35 cm).
+
+| Bryła w pliku | Co to jest | Na render |
+|---|---|---|
+| Bryła1:1 | koszyk na spadochron (na górze) | tak |
+| Bryła3 | górna kopuła (plastik) | tak |
+| Bryła1 (1) | górny styrodur — **nie leci** | **usunąć** |
+| akumulator | akumulator | tak |
+| Bryła1 | dolna kopuła (plastik) | tak |
+| Bryła1:2 | dolny styrodur (wewnątrz dolnej kopuły) | tak |
+| Bryła1 (2) | stojak na kulę — **nie leci**, ale pokazujemy (osobno, pod sondą) | tak, odsunięty |
+| Bryła1 (5) | okienko z pleksi Ø 150 mm na dole `[?]` | tak |
+| Bryła1 (3) | ring na pleksi Ø 150 mm (na dole) | tak |
+| Bryła5 | płytka (breadboard) pod kamerę, 25×24 mm | tak |
+| Bryła4 | kamera — sensor | tak |
+| Bryła1 (4), Bryła2, Bryła3:1 | drobne części 6–21 mm przy kamerze — traktuję jako część kamery `[?]` | razem z kamerą |
+
 ## Czego potrzebuję od zespołu
 
-1. **Model 3D z Fusiona** — złożona sonda, File → Export → **FBX** (albo OBJ), komponenty ponazywane, do `prezentacja/model/`. Napisać, która strona sondy jest górą.
+1. **Model 3D z Fusiona** — złożona sonda, File → Export → **OBJ** (jeden plik na bryłę) albo **STEP**; FBX niepotrzebny. Komponenty ponazywane, do `prezentacja/model/`. Napisać, która strona sondy jest górą.
 2. **Z lotu:** film (albo kilka najlepszych kadrów, zwłaszcza z najwyższego punktu) i dziennik lotu — pliki `lot_*.csv` z karty sondy (`~/stratosteam-logi/`) albo zapis ze stacji (`~/stratosteam-odbior/`). Z nich policzę liczby i zrobię wykres. Jeśli balon albo stacja są w sieci, mogę je pobrać sam.
 3. **Zdjęcie z odzyskania sondy** (najlepiej kilka do wyboru, w pełnej rozdzielczości) + historia: gdzie wylądowała, jak daleko od startu.
 4. **Zdjęcie zespołu** (z sondą, jeśli jest).
