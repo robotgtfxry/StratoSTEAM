@@ -3,7 +3,7 @@
 **Format:** PowerPoint 16:9, **5 slajdów**, ok. 5–6 minut mówienia.
 **Odbiorcy:** sponsorzy i partnerzy. Mają zrozumieć, co budujemy, że to działa i co zyskują, wspierając projekt.
 **Zasada:** **na slajdzie prawie nic — obraz i kilka słów, cała treść w mówieniu.** Tekst „Mówimy” trafia do notatek prelegenta w PowerPoincie (widoczne tylko dla mówiącego).
-**Obowiązkowo:** widok eksplodowany sondy w osi Z (model z Fusiona), **dane i obraz z prawdziwego lotu** oraz **zdjęcie z odzyskania sondy**.
+**Obowiązkowo:** widok eksplodowany sondy w osi Z (model z Fusiona) oraz **dane i zdjęcia z prawdziwego lotu (6.12.2026)**. Sonda nie została (jeszcze) odnaleziona — slajd 4 to historia spoofingu GPS z raportu.
 
 Oznaczenia: `[DO UZUPEŁNIENIA]` — brakuje informacji; `[?]` — sprawdzić, czy prawdziwe.
 
@@ -48,25 +48,33 @@ Całość waży do 1 kg. Wszystko zaprojektowaliśmy sami — ten model jest pro
 
 ## Slajd 3 — Misja: jak wyglądał lot i co nagraliśmy
 
-**Na slajdzie:** **kadr z filmu z największej wysokości** (czarne niebo, krzywizna Ziemi) na cały ekran, a na nim trzy liczby z prawdziwego lotu:
+**Lot: 6 grudnia 2026, start ok. 13:14 czasu polskiego, ok. 30 km na zachód od Lublina.** W kuli: nasza elektronika (Raspberry Pi, ESP32, LoRa, kamery) + zapasowy tracker HF8HAY (RS41). Źródła: nasz serwer (287 pakietów LoRa) + raport techniczny GNSS (`raport/raport_gps_v2.pdf`).
 
-**`[X]` km** najwyżej · **`[X]` °C** najzimniej · **`[X]` h** lotu
+**Na slajdzie:** zdjęcie przysłane radiem z 450 m na cały ekran (`zdjecia-z-lotu/lot_20261206_131538.png` — pole startowe, auto, plandeka), na nim trzy liczby:
 
-Ewentualnie w rogu mały wykres z dziennika lotu: wysokość i temperatura w czasie (widać wznoszenie, pęknięcie balonu, spadanie).
+**~26 km** pęknięcie balonu · **5,7 m/s** wznoszenie · **1 h 50 min** lotu
+
+W rogu wykres całego lotu (`zdjecia-z-lotu/wykres_wysokosc.png`): linia ciągła — nasze radio, przerywana — tracker HAY i model z raportu.
+
+| Liczba | Skąd |
+|---|---|
+| ~26 km | model z raportu (Hwoyee 800, 1,8 kg): pęknięcie 26–28 km ok. 14:31 |
+| 5,7 m/s | nasz barometr (27 m → 5985 m w 17,5 min) i GPS trackera HAY — oba to samo |
+| 1 h 50 min | start 13:14 → lądowanie (model) ok. 15:03 |
 
 **Mówimy (~75 s):**
-Jak wyglądał dzień startu `[DO UZUPEŁNIENIA]`: gdzie i kiedy, napełnianie balonu, start. Balon wznosił się ok. 5 m/s; na `[X]` km pękł i sonda wróciła na spadochronie. Przez cały czas mierzyliśmy temperaturę, ciśnienie i wilgotność — na wykresie widać, jak temperatura spada, a potem w stratosferze znów lekko rośnie `[?] jeśli tak wyszło w danych`. Kamera nagrała cały lot w Full HD, a zdjęcia przychodziły radiem jeszcze w trakcie lotu. Dla nas to nauka przez działanie: elektronika, programowanie, radio, mechanika i analiza danych w jednym projekcie — to jest właśnie STEAM.
-`[DO UZUPEŁNIENIA]`: jedna ciekawostka z lotu (najlepszy kadr, coś niespodziewanego).
+6 grudnia wypuściliśmy sondę spod Lublina. Balon wznosił się równo, prawie 6 metrów na sekundę. Co sekundę dostawaliśmy pomiary: ciśnienie, temperaturę, wilgotność, przechylenie sondy i stan baterii — bateria trzymała równe 5,4 V, sonda prawie się nie kołysała. Jeszcze w trakcie lotu radiem przyszły zdjęcia — to jest widok z 450 metrów: nasze pole startowe, auto i plandeka. Balon pękł na ok. 26 km — to ponad dwa razy wyżej niż latają samoloty, a sonda po niecałych dwóch godzinach wylądowała na spadochronie pod Stalową Wolą.
 
 ---
 
-## Slajd 4 — Odzyskanie
+## Slajd 4 — Ktoś oszukał nasz GPS
 
-**Na slajdzie:** **zdjęcie z odzyskania sondy na cały ekran** `[DO UZUPEŁNIENIA — zdjęcie od zespołu]` i jedno zdanie, np. *„Znaleźliśmy ją.”* — ewentualnie mała pozycja GPS / godzina w rogu.
+**Na slajdzie:** z lewej *„Ktoś oszukał nasz GPS.”* i jedno zdanie *„Fałszywy sygnał na 8,6 km. Nadajnik działał do końca.”*; z prawej mapa z raportu (`raport/mapa_ladowania.png`: tor lotu, utrata GPS, pęknięcie, strefa lądowania). W tle przyciemnione zdjęcie spadochronu.
+Jeśli sonda się znajdzie → dokładamy zdjęcie z odzyskania.
 
 **Mówimy (~75 s):**
-Tu opowiadamy, jak to działa, na przykładzie odzyskania. Sonda co sekundę nadaje radiem LoRa na 433 MHz. Stacja naziemna odbiera dane i wysyła je przez internet na nasz serwer, a my widzimy lot na żywo w aplikacji na telefonie: mapę, wysokość, temperaturę i zdjęcia. Po lądowaniu jedziemy za ostatnią pozycją GPS, a na miejscu pomaga brzęczyk w sondzie `[?]`. Nawet gdy po drodze stracimy zasięg, nic nie ginie — wszystko zapisuje się też na karcie w sondzie, a stacja dosyła sobie brakujące części zdjęć. Mamy też zapasowy odbiornik, który może uruchomić każdy z Raspberry i modułem radiowym.
-`[DO UZUPEŁNIENIA]`: krótka historia z odzyskania (gdzie wylądowała, ile km od startu, jak ją znaleźliście) — to najlepiej zapamiętywana część.
+Na 8,6 km nasz zapasowy tracker nagle stracił pozycję GPS — i nie odzyskał jej do końca lotu. Nadajnik działał dalej, bateria była dobra, ale zamiast pozycji wysyłał zera, a jego zegar co 12 minut cofał się do godziny 4 rano. Przeanalizowaliśmy telemetrię i oprogramowanie, porównaliśmy z innymi sondami tego dnia i z danymi samolotów: najbardziej prawdopodobny jest fałszywy sygnał GPS (spoofing) nad Lubelszczyzną — ten sam los spotkał drugi balon wypuszczony z tego samego miejsca, a sondy 120 km dalej działały normalnie. Dzięki modelowi wiatru wiemy, że sonda wylądowała 4–8 km na północ od Stalowej Woli — szukamy jej, a na obudowie są nasze telefony.
+Czego się nauczyliśmy: przed startem sprawdzać mapy zakłóceń GPS, czujnik ciśnienia do wysokości niezależnie od GPS (mamy go w sondzie), sygnał do namierzania albo lokalizator GSM, lepsze anteny LoRa.
 
 ---
 
