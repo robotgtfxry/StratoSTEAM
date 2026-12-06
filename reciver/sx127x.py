@@ -229,6 +229,8 @@ class Radio:
                 data = bytes(self.spi.xfer([REG_FIFO] + [0] * n)[1:])
                 snr = struct.unpack("b", bytes([self.read(REG_PKT_SNR)]))[0] / 4
                 rssi = self.read(REG_PKT_RSSI) - 164
+                if snr < 0:                       # pod szumem: poprawka z noty SX1278
+                    rssi = round(rssi + snr)
                 return data, rssi, snr
             time.sleep(0.004)
         return None

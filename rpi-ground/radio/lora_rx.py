@@ -143,8 +143,11 @@ class LoRaRX:
                 length = self._read_reg(_REG_RX_NB_BYTES)
                 self._write_reg(_REG_FIFO_ADDR_PTR, self._read_reg(_REG_FIFO_RX_CURRENT_ADDR))
                 payload = bytes([self._read_reg(_REG_FIFO) for _ in range(length)])
-                snr = (self._read_reg(_REG_PKT_SNR_VALUE) / 4.0)
+                raw_snr = self._read_reg(_REG_PKT_SNR_VALUE)
+                snr = (raw_snr - 256 if raw_snr > 127 else raw_snr) / 4.0   # rejestr ze znakiem (U2)
                 rssi = self._read_reg(_REG_PKT_RSSI_VALUE) - 164   # pasmo 433 MHz (LF)
+                if snr < 0:                                        # pod szumem: poprawka z noty SX1278
+                    rssi = round(rssi + snr)
                 self._write_reg(_REG_IRQ_FLAGS, 0xFF)
                 return payload, rssi, snr
             time.sleep(0.005)
