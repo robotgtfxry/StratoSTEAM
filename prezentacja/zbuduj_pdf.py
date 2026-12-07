@@ -12,9 +12,15 @@ from PIL import Image
 
 D = os.path.dirname(os.path.abspath(__file__))
 P = lambda *a: os.path.join(D, *a)
-for f in ('segoeui.ttf', 'segoeuib.ttf', 'segoeuil.ttf', 'seguisb.ttf', 'seguibl.ttf', 'segoeuii.ttf'):
-    fm.fontManager.addfont('C:/Windows/Fonts/' + f)
-plt.rcParams['font.family'] = 'Segoe UI'
+if os.path.exists('C:/Windows/Fonts/segoeui.ttf'):
+    for f in ('segoeui.ttf', 'segoeuib.ttf', 'segoeuil.ttf', 'seguisb.ttf', 'seguibl.ttf', 'segoeuii.ttf'):
+        fm.fontManager.addfont('C:/Windows/Fonts/' + f)
+    plt.rcParams['font.family'] = 'Segoe UI'
+else:                                                # poza Windows: Noto Sans (albo DejaVu)
+    for f in ('Regular', 'Bold', 'SemiBold', 'Light', 'Italic'):
+        if os.path.exists(f'/usr/share/fonts/noto/NotoSans-{f}.ttf'):
+            fm.fontManager.addfont(f'/usr/share/fonts/noto/NotoSans-{f}.ttf')
+    plt.rcParams['font.family'] = ['Noto Sans', 'DejaVu Sans']
 
 BG, BLUE, TXT, DIM = '#0d1117', '#58a6ff', '#e6edf3', '#8b949e'
 W, H = 13.333, 7.5
@@ -150,15 +156,25 @@ ax.text(0.95, 2.6, 'Fałszywy sygnał na 8,6 km. Nadajnik działał do końca.',
 ax.text(0.95, 0.6, 'mapa: raport techniczny GNSS, 6.12.2026 (czas UTC)', color=DIM, fontsize=9, zorder=5)
 brand(ax); pages.append(fig)
 
-# ── 5. Partnerzy ─────────────────────────────────────────────────────────────
+# ── 5. Podziękowania (szczególne) ────────────────────────────────────────────
+RED = '#f85149'
 fig = new(); ax = background(fig, seed=5); brand(ax)
 earth(ax, W * 0.5, -21.5, 23)
-place(ax, zlozona, cx=W * 0.8, cy=4.6, h=3.2)
-ax.text(0.9, 5.0, 'Polećcie', color=TXT, fontsize=60, fontweight='bold', va='center', zorder=5)
-ax.text(0.9, 3.95, 'z nami.', color=BLUE, fontsize=60, fontweight='bold', va='center', zorder=5)
-for k in range(4):
-    placeholder(ax, 0.9 + k * 2.15, 1.55, 1.85, 1.0, 'logo partnera')
-ax.text(0.92, 0.95, '[kontakt: e-mail · www · telefon]', color=DIM, fontsize=13, va='center', zorder=5)
+place(ax, zlozona, cx=W * 0.8, cy=4.7, h=3.0)
+ax.text(0.9, 5.75, 'Podziękowania', color=TXT, fontsize=54, fontweight='bold', va='center', zorder=5)
+ax.text(0.9, 4.85, 'dla szkoły.', color=BLUE, fontsize=54, fontweight='bold', va='center', zorder=5)
+for k, (kto, za) in enumerate((('Szkoła', 'za 0 zł, 0 godzin i 0 pomocy'),
+                               ('p. Sobczak', 'za to, że niczego nie ułatwiał(a). Ani trochę.'))):
+    y = 3.75 - k * 0.62
+    ax.text(0.95, y, kto, color=TXT, fontsize=19, fontweight='bold', va='center', zorder=5)
+    ax.text(3.05, y, za, color=DIM, fontsize=19, va='center', zorder=5)
+ax.text(0.95, 1.95, 'Sondę i tak wysłaliśmy na 26 km.', color=TXT, fontsize=22, fontweight='semibold',
+        va='center', zorder=5)
+ax.text(W * 0.79, 1.95, '100% BEZ POMOCY\nSZKOŁY', color=RED, fontsize=21, fontweight='bold', ha='center',
+        va='center', rotation=12, linespacing=1.1, alpha=.92, zorder=7,
+        bbox=dict(boxstyle='round,pad=0.45', fc='none', ec=RED, lw=3.5, alpha=.92))
+ax.text(0.97, 0.75, '* wszelkie podobieństwo do wsparcia jest całkowicie przypadkowe', color=DIM,
+        fontsize=10, style='italic', va='center', zorder=5)
 pages.append(fig)
 
 os.makedirs(P('wynik'), exist_ok=True)

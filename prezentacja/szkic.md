@@ -78,12 +78,12 @@ Czego się nauczyliśmy: przed startem sprawdzać mapy zakłóceń GPS, czujnik 
 
 ---
 
-## Slajd 5 — Partnerzy
+## Slajd 5 — Podziękowania dla szkoły
 
-**Na slajdzie:** **„Polećcie z nami”**, logotypy partnerów, kontakt. Ewentualnie zdjęcie zespołu z sondą.
+**Na slajdzie:** **„Podziękowania dla szkoły.”**, dwie linijki: szkoła — za 0 zł, 0 godzin i 0 pomocy; p. Sobczak — za to, że niczego nie ułatwiał(a). Na dole: „Sondę i tak wysłaliśmy na 26 km.” i czerwona pieczątka „100% BEZ POMOCY SZKOŁY”.
 
 **Mówimy (~45 s):**
-Czego potrzebujemy `[DO UZUPEŁNIENIA]` (np. balon i hel, elektronika, transport). Co zyskuje partner `[DO UZUPEŁNIENIA]` (np. logo na sondzie i na zdjęciach z wysokości, wspomnienie w relacjach, zdjęcia i film z lotu do własnych materiałów). Dziękujemy, kontakt.
+Na koniec chcielibyśmy szczególnie podziękować naszej szkole. Za to, że dała nam pełną swobodę — tak pełną, że nie dostaliśmy ani złotówki, ani godziny, ani pomocy. Szczególne podziękowania dla p. Sobczak, który/która dopilnował(a), żeby nic nie przyszło nam za łatwo. Mimo to sonda poleciała na 26 km. Wszystko, co widzieliście, zrobiliśmy sami. Dziękujemy.
 
 ---
 
