@@ -30,11 +30,12 @@ Kim jesteśmy i skąd `[DO UZUPEŁNIENIA]`. StratoSTEAM to sonda, którą sami z
 
 ## Slajd 2 — Sonda: co ma i jak jest zbudowana ★
 
-**Na slajdzie:** widok eksplodowany w osi Z — części rozsunięte pionowo, przy każdej **jedno–dwa słowa**: „mózg”, „łączność”, „kamera”, „czujniki”, „zasilanie”, „obudowa”, „antena”. Nazwy ustalimy z komponentów w modelu z Fusiona.
+**Na slajdzie:** widok eksplodowany w osi Z — części rozsunięte pionowo, przy każdej **jedno–dwa słowa**, od góry: „komora spadochronu”, „kopuła”, „elektronika” i „Raspberry Pi 5” (obok siebie, na tej samej wysokości), „zasilanie”, „izolacja”, „obudowa”, „kamera”, „okno”, „stojak”. Płytki z elektroniką i RPi 5 nie ma w modelu z Fusiona — w renderze są uproszczone bryły o prawdziwych wymiarach.
 
 **Animacja:** sonda złożona → kliknięcie → płynne rozsunięcie (przejście Morph) → podpisy pojawiają się kolejno. Zapasowo krótki film MP4.
 
 **Mówimy (~90 s):** prowadzimy wzrok od góry do dołu, przy każdej części jedno–dwa zdania:
+- **Komora spadochronu** — na samej górze, spadochron otwiera się po pęknięciu balonu.
 - **Raspberry Pi 5** — mózg sondy: zbiera dane z czujników, nagrywa film, wszystko zapisuje na karcie.
 - **ESP32-S3 z GPS i radiem LoRa** — łączność: co sekundę wysyła pozycję i pomiary na Ziemię, odbiera nasze polecenia.
 - **Kamery** — film Full HD przez cały lot i druga kamera do zdjęć.
@@ -73,17 +74,17 @@ W rogu wykres całego lotu (`zdjecia-z-lotu/wykres_wysokosc.png`): linia ciągł
 Jeśli sonda się znajdzie → dokładamy zdjęcie z odzyskania.
 
 **Mówimy (~75 s):**
-Na 8,6 km nasz zapasowy tracker nagle stracił pozycję GPS — i nie odzyskał jej do końca lotu. Nadajnik działał dalej, bateria była dobra, ale zamiast pozycji wysyłał zera, a jego zegar co 12 minut cofał się do godziny 4 rano. Przeanalizowaliśmy telemetrię i oprogramowanie, porównaliśmy z innymi sondami tego dnia i z danymi samolotów: najbardziej prawdopodobny jest fałszywy sygnał GPS (spoofing) nad Lubelszczyzną — ten sam los spotkał drugi balon wypuszczony z tego samego miejsca, a sondy 120 km dalej działały normalnie. Dzięki modelowi wiatru wiemy, że sonda wylądowała 4–8 km na północ od Stalowej Woli — szukamy jej, a na obudowie są nasze telefony.
+Na 8,6 km nasz zapasowy tracker nagle stracił pozycję GPS — i nie odzyskał jej do końca lotu. Nadajnik działał dalej, bateria była dobra, ale zamiast pozycji wysyłał zera, a jego zegar co 12 minut cofał się do godziny 4 rano. Przeanalizowaliśmy telemetrię i oprogramowanie, porównaliśmy z innymi sondami tego dnia i z danymi samolotów: najbardziej prawdopodobny jest fałszywy sygnał GPS (spoofing) nad Lubelszczyzną — ten sam los spotkał drugi balon wypuszczony z tego samego miejsca, a sondy 120 km dalej działały normalnie. Szukaliśmy jej nocą w lesie — bez skutku. Wylądowała na poligonie wojskowym w Nowej Dębie, a znalazło ją wojsko i zadzwoniło pod numer z naklejki na sondzie. Najprostsze zabezpieczenie okazało się najskuteczniejsze.
 Czego się nauczyliśmy: przed startem sprawdzać mapy zakłóceń GPS, czujnik ciśnienia do wysokości niezależnie od GPS (mamy go w sondzie), sygnał do namierzania albo lokalizator GSM, lepsze anteny LoRa.
 
 ---
 
-## Slajd 5 — Podziękowania dla szkoły
+## Slajd 5 — Ranking wsparcia
 
-**Na slajdzie:** **„Podziękowania dla szkoły.”**, dwie linijki: szkoła — za 0 zł, 0 godzin i 0 pomocy; p. Sobczak — za to, że niczego nie ułatwiał(a). Na dole: „Sondę i tak wysłaliśmy na 26 km.” i czerwona pieczątka „100% BEZ POMOCY SZKOŁY”.
+**Na slajdzie:** **„Ranking wsparcia.”** i pod spodem satyryczny wykres „Kto pomógł nam polecieć?”: my, skill Kamila i naklejka — a „Szkoła i Sobczak” na minusie, czerwony słupek ucieka za lewą krawędź slajdu („skala nie wystarczyła”). Na dole: „Sondę i tak wysłaliśmy na 26 km.”
 
 **Mówimy (~45 s):**
-Na koniec chcielibyśmy szczególnie podziękować naszej szkole. Za to, że dała nam pełną swobodę — tak pełną, że nie dostaliśmy ani złotówki, ani godziny, ani pomocy. Szczególne podziękowania dla p. Sobczak, który/która dopilnował(a), żeby nic nie przyszło nam za łatwo. Mimo to sonda poleciała na 26 km. Wszystko, co widzieliście, zrobiliśmy sami. Dziękujemy.
+Na koniec — kto nam pomógł. My, skill Kamila i naklejka, którą sami wydrukowaliśmy. I chcielibyśmy szczególnie podziękować naszej szkole. Za to, że dała nam pełną swobodę — tak pełną, że nie dostaliśmy ani złotówki, ani godziny, ani pomocy. Szczególne podziękowania dla Sobczak, który/która dopilnował(a), żeby nic nie przyszło nam za łatwo. Mimo to sonda poleciała na 26 km. Wszystko, co widzieliście, zrobiliśmy sami. Dziękujemy.
 
 ---
 
@@ -93,7 +94,7 @@ Plik: `prezentacja/kula plastikowa złożona.obj` (z Fusiona, jednostki cm, oś 
 
 | Bryła w pliku | Co to jest | Na render |
 |---|---|---|
-| Bryła1:1 | koszyk na spadochron (na górze) | tak |
+| Bryła1:1 | komora spadochronu (na górze) | tak |
 | Bryła3 | górna kopuła (plastik) | tak |
 | Bryła1 (1) | górny styrodur — **nie leci** | **usunąć** |
 | akumulator | akumulator | tak |

@@ -125,30 +125,33 @@ ax.text(W - 0.45, 0.4, 'model: Fusion 360 · render: Blender', color=DIM, fontsi
 pages.append(fig)
 
 # ── 3. Misja ─────────────────────────────────────────────────────────────────
-fig = new(); ax = background(fig, stars=False)
-photo_bg(ax, 'lot_20261206_131538.png', 0.35)
-fade(ax, H - 3.2, H, 0.0, 0.8)
-brand(ax)
+def photo_card(ax, name, x0, y0, w, caption=None):
+    im = Image.open(P('zdjecia-z-lotu', name)).convert('RGB'); h = w * im.height / im.width
+    ax.imshow(np.asarray(im), extent=[x0, x0 + w, y0, y0 + h], aspect='auto', zorder=4, interpolation='lanczos')
+    ax.add_patch(Rectangle((x0, y0), w, h, fill=False, ec='#30363d', lw=1.5, zorder=5))
+    if caption:
+        ax.text(x0, y0 - 0.25, caption, color=DIM, fontsize=11, va='center', zorder=5)
+
+
+fig = new(); ax = background(fig, seed=3); brand(ax)
 r = fig.canvas.get_renderer()
 for k, (num, unit, lb) in enumerate((('~26', 'km', 'pęknięcie balonu'), ('5,7', 'm/s', 'wznoszenie'),
                                       ('1 h 50', 'min', 'lotu'))):
     x = 0.9 + 4.0 * k
-    t = ax.text(x, 5.25, num, color=TXT, fontsize=62, fontweight='bold', va='baseline', zorder=5)
+    t = ax.text(x, 5.55, num, color=TXT, fontsize=56, fontweight='bold', va='baseline', zorder=5)
     x1 = ax.transData.inverted().transform((t.get_window_extent(r).x1, 0))[0]
-    ax.text(x1 + 0.1, 5.25, unit, color=BLUE, fontsize=28, fontweight='semibold', va='baseline', zorder=5)
-    ax.text(x + 0.05, 4.75, lb, color=TXT, fontsize=15, va='center', zorder=5, alpha=.85)
+    ax.text(x1 + 0.1, 5.55, unit, color=BLUE, fontsize=26, fontweight='semibold', va='baseline', zorder=5)
+    ax.text(x + 0.05, 5.1, lb, color=DIM, fontsize=15, va='center', zorder=5)
+photo_card(ax, 'lot_20261206_131538.png', 0.9, 0.75, 5.4)
 ch = Image.open(P('zdjecia-z-lotu', 'wykres_wysokosc.png')).convert('RGBA')
-place(ax, ch, x0=W - 6.15, y0=0.35, h=6.15 * ch.height / ch.width, z=5)
-ax.text(0.9, 0.55, 'Zdjęcie przysłane radiem z 450 m: pole startowe, nasze auto i plandeka.', color=TXT, fontsize=11,
-        zorder=5, alpha=.9, bbox=dict(fc='black', alpha=.45, ec='none', pad=4))
+place(ax, ch, x0=W - 6.75, y0=0.5, h=6.3 * ch.height / ch.width, z=5)
 pages.append(fig)
 
 # ── 4. Ktoś oszukał nasz GPS ─────────────────────────────────────────────────
-fig = new(); ax = background(fig, stars=False)
-photo_bg(ax, 'lot_20261206_131630.png', 0.72)
+fig = new(); ax = background(fig, seed=4)
 mp = Image.open(P('raport', 'mapa_ladowania.png')).convert('RGB')
 mh = H - 1.35; mw = mh * mp.width / mp.height
-ax.imshow(np.asarray(mp), extent=[W - 0.45 - mw, W - 0.45, 0.45, 0.45 + mh], aspect='auto', zorder=5)
+ax.imshow(np.asarray(mp), extent=[W - 0.9 - mw, W - 0.9, 0.45, 0.45 + mh], aspect='auto', zorder=5)
 ax.text(0.9, 4.6, 'Ktoś oszukał', color='white', fontsize=50, fontweight='bold', va='center', zorder=5)
 ax.text(0.9, 3.65, 'nasz GPS.', color=BLUE, fontsize=50, fontweight='bold', va='center', zorder=5)
 ax.text(0.95, 2.6, 'Fałszywy sygnał na 8,6 km. Nadajnik działał do końca.', color=TXT, fontsize=15, va='center',
@@ -156,25 +159,37 @@ ax.text(0.95, 2.6, 'Fałszywy sygnał na 8,6 km. Nadajnik działał do końca.',
 ax.text(0.95, 0.6, 'mapa: raport techniczny GNSS, 6.12.2026 (czas UTC)', color=DIM, fontsize=9, zorder=5)
 brand(ax); pages.append(fig)
 
-# ── 5. Podziękowania (szczególne) ────────────────────────────────────────────
+# ── 5. Ranking wsparcia (satyra) + „Kto pomógł nam polecieć?” ───────
 RED = '#f85149'
-fig = new(); ax = background(fig, seed=5); brand(ax)
-earth(ax, W * 0.5, -21.5, 23)
-place(ax, zlozona, cx=W * 0.8, cy=4.7, h=3.0)
-ax.text(0.9, 5.75, 'Podziękowania', color=TXT, fontsize=54, fontweight='bold', va='center', zorder=5)
-ax.text(0.9, 4.85, 'dla szkoły.', color=BLUE, fontsize=54, fontweight='bold', va='center', zorder=5)
-for k, (kto, za) in enumerate((('Szkoła', 'za 0 zł, 0 godzin i 0 pomocy'),
-                               ('p. Sobczak', 'za to, że niczego nie ułatwiał(a). Ani trochę.'))):
-    y = 3.75 - k * 0.62
-    ax.text(0.95, y, kto, color=TXT, fontsize=19, fontweight='bold', va='center', zorder=5)
-    ax.text(3.05, y, za, color=DIM, fontsize=19, va='center', zorder=5)
-ax.text(0.95, 1.95, 'Sondę i tak wysłaliśmy na 26 km.', color=TXT, fontsize=22, fontweight='semibold',
-        va='center', zorder=5)
-ax.text(W * 0.79, 1.95, '100% BEZ POMOCY\nSZKOŁY', color=RED, fontsize=21, fontweight='bold', ha='center',
-        va='center', rotation=12, linespacing=1.1, alpha=.92, zorder=7,
-        bbox=dict(boxstyle='round,pad=0.45', fc='none', ec=RED, lw=3.5, alpha=.92))
-ax.text(0.97, 0.75, '* wszelkie podobieństwo do wsparcia jest całkowicie przypadkowe', color=DIM,
-        fontsize=10, style='italic', va='center', zorder=5)
+fig = new(); ax = background(fig, seed=5)
+rr = fig.canvas.get_renderer()
+t1 = ax.text(0, H - 1.2, 'Ranking ', color=TXT, fontsize=46, fontweight='bold', va='center', zorder=5)
+xa = ax.transData.inverted().transform((t1.get_window_extent(rr).x1, 0))[0]
+t2 = ax.text(xa, H - 1.2, 'wsparcia.', color=BLUE, fontsize=46, fontweight='bold', va='center', zorder=5)
+xb = ax.transData.inverted().transform((t2.get_window_extent(rr).x1, 0))[0]
+t1.set_x((W - xb) / 2); t2.set_x(xa + (W - xb) / 2)                    # tytuł wyśrodkowany
+ax.text(W / 2, H - 2.0, 'Kto pomógł nam polecieć?', color=DIM, fontsize=17, ha='center', va='center', zorder=5)
+pomoc = [('My', 1.00, 'noce przy lutownicy i kodzie', BLUE),
+         ('Skill Kamila', 0.85, 'bez tego nic by nie poleciało', '#a371f7'),
+         ('Naklejka', 0.70, 'sprowadziła sondę do domu', '#d29922')]
+x0, x1 = 4.3, 9.3                                     # wykres wyśrodkowany na slajdzie
+for k, (kto, v, opis, col) in enumerate(pomoc):
+    y = 4.35 - k * 0.78
+    ax.text(x0 - 0.3, y, kto, color=TXT, fontsize=16, fontweight='semibold', ha='right', va='center', zorder=5)
+    ax.add_patch(FancyBboxPatch((x0, y - 0.2), (x1 - x0) * v, 0.4, boxstyle='round,pad=0,rounding_size=0.07',
+                                fc=col, ec='none', zorder=4))
+    ax.text(x0 + (x1 - x0) * v + 0.15, y, opis, color=DIM, fontsize=12, va='center', zorder=5)
+# szkoła i p. Sobczak: wynik ujemny — słupek ucieka za lewą krawędź slajdu
+y = 4.35 - 3 * 0.78
+ax.add_patch(Rectangle((-1.0, y - 0.2), x0 + 1.0, 0.4, fc=RED, ec='none', zorder=4))
+ax.text(x0 - 0.3, y, 'Szkoła i Sobczak', color='white', fontsize=16, fontweight='bold', ha='right', va='center',
+        zorder=5)
+ax.text(0.12, y, chr(8592), color='white', fontsize=18, fontweight='bold', va='center', zorder=5)
+ax.text(x0 + 0.15, y, '0 godzin, 0 pomocy i dużo utrudnień — skala nie wystarczyła', color=RED, fontsize=12.5,
+        fontweight='semibold', va='center', zorder=5)
+ax.plot([x0, x0], [y - 0.32, 4.35 + 0.3], color=DIM, lw=1, alpha=.6, zorder=3)
+ax.text(W / 2, 0.95, 'Sondę i tak wysłaliśmy na 26 km.', color=TXT, fontsize=21, fontweight='semibold',
+        ha='center', va='center', zorder=5)
 pages.append(fig)
 
 os.makedirs(P('wynik'), exist_ok=True)
