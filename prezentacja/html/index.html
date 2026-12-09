@@ -86,32 +86,15 @@
   .map img { height:100%; display:block; }
   .src4 { position:absolute; left:114px; bottom:62px; font-size:15px; color:var(--dim); }
 
-  /* ── 5. ranking ── */
-  .h5 { position:absolute; left:0; right:0; top:100px; text-align:center; font-size:77px; font-weight:800; }
-  .sub5 { position:absolute; left:0; right:0; top:222px; text-align:center; font-size:28px; color:var(--dim); }
-  .axis { position:absolute; left:515px; top:338px; width:2px; height:398px; background:var(--dim); opacity:.6; }
-  .row { position:absolute; left:0; width:1600px; height:48px; }
-  .row .who { position:absolute; right:calc(1600px - 480px); width:400px; text-align:right; top:0; line-height:48px;
-              font-size:27px; font-weight:600; white-space:nowrap; }
-  .row .bar { position:absolute; left:516px; top:0; height:48px; border-radius:8px; transform-origin:left;
-              transform:scaleX(0); transition:transform 1.2s var(--ease); transition-delay:var(--d,0s); }
-  .row .why { position:absolute; top:0; line-height:48px; font-size:20px; color:var(--dim); white-space:nowrap;
-              opacity:0; transition:opacity .6s; transition-delay:calc(var(--d,0s) + .9s); }
-  .row.on .bar { transform:scaleX(1); }
-  .row.on .why { opacity:1; }
-  .row { opacity:1 !important; }
-  .row.bad .bar { left:-120px; width:636px; border-radius:0; background:var(--red); transform-origin:right; }
-  .row.bad .who { color:#fff; font-weight:800; z-index:2; opacity:0; transition:opacity .4s .6s; }
-  .row.bad.on .who { opacity:1; }
-  .row.bad .arrow { position:absolute; left:20px; line-height:48px; font-size:30px; font-weight:800; color:#fff; z-index:2;
-                    opacity:0; transition:opacity .4s .8s; }
-  .row.bad.on .arrow { opacity:1; animation:flee 1s ease-in-out infinite 1.4s; }
-  @keyframes flee { 50% { transform:translateX(-10px); } }
-  .row.bad .why { color:var(--red); font-weight:600; }
-  .row.bad.on { animation:shake .5s ease 1.15s; }
-  @keyframes shake { 20%,60% { transform:translateX(-8px); } 40%,80% { transform:translateX(6px); } }
-  .end5 { position:absolute; left:0; right:0; top:762px; text-align:center; font-size:36px; font-weight:600; }
-
+  /* ── 5. zdjęcia ── */
+  .h5 { position:absolute; left:0; right:0; top:56px; text-align:center; font-size:72px; font-weight:800; }
+  .pol { position:absolute; top:190px; padding:12px; background:#f4f1ea; border-radius:4px;
+         box-shadow:0 18px 50px rgba(0,0,0,.65); opacity:0;
+         transform:translateY(120px) rotate(0deg) scale(.9);
+         transition:opacity .8s ease, transform 1.3s var(--ease); transition-delay:0s; }
+  .pol img { display:block; height:620px; border-radius:2px; }
+  .active .pol { opacity:1; transform:translateY(0) rotate(var(--r)) scale(1); transition-delay:var(--d); }
+  .active .pol:hover { transform:translateY(-10px) rotate(0deg) scale(1.03); transition-delay:0s; z-index:5; }
   /* ── interfejs ── */
   #count { position:fixed; right:18px; bottom:12px; font-size:14px; color:var(--dim); z-index:20; font-variant-numeric:tabular-nums; }
   #notes { position:fixed; left:0; right:0; bottom:0; max-height:42%; overflow:auto; padding:20px 28px 28px;
@@ -167,16 +150,12 @@
     <div class="src4">mapa: raport techniczny GNSS, 6.12.2026 (czas UTC)</div>
   </section>
 
-  <!-- 5. Ranking wsparcia -->
+  <!-- 5. Zdjęcia — zakończenie -->
   <section class="slide s5">
-    <div class="h5 a up" style="--d:.2s">Ranking <span class="blue">wsparcia.</span></div>
-    <div class="sub5 a up" style="--d:.5s">Kto pomógł nam polecieć?</div>
-    <div class="axis a" style="--d:.8s"></div>
-    <div class="row f" data-step="1" style="top:354px;--d:0s"><span class="who">My</span><span class="bar" style="width:600px;background:var(--blue)"></span><span class="why" style="left:1134px">noce przy lutownicy i kodzie</span></div>
-    <div class="row f" data-step="1" style="top:448px;--d:.35s"><span class="who">Skill Kamila</span><span class="bar" style="width:510px;background:#a371f7"></span><span class="why" style="left:1044px">bez tego nic by nie poleciało</span></div>
-    <div class="row f" data-step="1" style="top:541px;--d:.7s"><span class="who">Naklejka</span><span class="bar" style="width:420px;background:#d29922"></span><span class="why" style="left:954px">sprowadziła sondę do domu (tak jakby)</span></div>
-    <div class="row bad f" data-step="2" style="top:635px"><span class="arrow">←</span><span class="who">Szkoła i Sobczak</span><span class="bar"></span><span class="why" style="left:534px">0 godzin, 0 pomocy i dużo utrudnień — skala nie wystarczyła</span></div>
-    <div class="end5 f up" data-step="2" style="--d:1.8s">Sondę i tak wysłaliśmy na 26 km.</div>
+    <div class="h5 a up" style="--d:1.6s">Dziękujemy<span class="blue">!</span></div>
+    <div class="pol" style="left:150px;--r:-4deg;--d:.2s"><img src="img/koniec1.jpg" alt="sonda w bagażniku"></div>
+    <div class="pol" style="left:660px;top:170px;--r:1.5deg;--d:.55s"><img src="img/koniec2.jpg" alt="start balonu"></div>
+    <div class="pol" style="left:1000px;--r:4deg;--d:.9s"><img src="img/koniec3.jpg" alt="wieczór po locie"></div>
   </section>
 </div>
 
@@ -187,7 +166,7 @@
 <script src="js/sonda3d.js"></script>
 <script>
 // notatki prelegenta: sekcje „Mówimy” ze szkic.md
-const NOTES = /*NOTES*/[{"t": "Tytuł", "m": "Kim jesteśmy i skąd [DO UZUPEŁNIENIA]. StratoSTEAM to sonda, którą sami zaprojektowaliśmy, złożyliśmy i zaprogramowaliśmy. Balon wynosi ją do stratosfery, na ok. [DO UZUPEŁNIENIA] km — tam niebo jest czarne, a temperatura spada do −50 °C. Przez cały lot sonda mierzy, nagrywa i na bieżąco wysyła nam dane na Ziemię. Opowiemy w pięć minut, jak to działa i jak możecie polecieć z nami."}, {"t": "Sonda: co ma i jak jest zbudowana ★", "m": "prowadzimy wzrok od góry do dołu, przy każdej części jedno–dwa zdania:\n- <b>Komora spadochronu</b> — na samej górze, spadochron otwiera się po pęknięciu balonu.\n- <b>Raspberry Pi 5</b> — mózg sondy: zbiera dane z czujników, nagrywa film, wszystko zapisuje na karcie.\n- <b>ESP32-S3 z GPS i radiem LoRa</b> — łączność: co sekundę wysyła pozycję i pomiary na Ziemię, odbiera nasze polecenia.\n- <b>Kamery</b> — film Full HD przez cały lot i druga kamera do zdjęć.\n- <b>Czujniki</b> — temperatura, ciśnienie, wilgotność, przyspieszenie [?] które dokładnie.\n- <b>Bateria</b> — [DO UZUPEŁNIENIA] h pracy.\n- <b>Obudowa</b> — [DO UZUPEŁNIENIA] materiał, chroni elektronikę przed mrozem i uderzeniem przy lądowaniu.\n- <b>Antena 433 MHz</b> — zasięg [?] km.\nCałość waży do 1 kg. Wszystko zaprojektowaliśmy sami — ten model jest prosto z naszego projektu w Fusionie."}, {"t": "Misja: jak wyglądał lot i co nagraliśmy", "m": "6 grudnia wypuściliśmy sondę spod Lublina. Balon wznosił się równo, prawie 6 metrów na sekundę. Co sekundę dostawaliśmy pomiary: ciśnienie, temperaturę, wilgotność, przechylenie sondy i stan baterii — bateria trzymała równe 5,4 V, sonda prawie się nie kołysała. Jeszcze w trakcie lotu radiem przyszły zdjęcia — to jest widok z 450 metrów: nasze pole startowe, auto i plandeka. Balon pękł na ok. 26 km — to ponad dwa razy wyżej niż latają samoloty, a sonda po niecałych dwóch godzinach wylądowała na spadochronie pod Stalową Wolą."}, {"t": "Ktoś oszukał nasz GPS", "m": "Na 8,6 km nasz zapasowy tracker nagle stracił pozycję GPS — i nie odzyskał jej do końca lotu. Nadajnik działał dalej, bateria była dobra, ale zamiast pozycji wysyłał zera, a jego zegar co 12 minut cofał się do godziny 4 rano. Przeanalizowaliśmy telemetrię i oprogramowanie, porównaliśmy z innymi sondami tego dnia i z danymi samolotów: najbardziej prawdopodobny jest fałszywy sygnał GPS (spoofing) nad Lubelszczyzną — ten sam los spotkał drugi balon wypuszczony z tego samego miejsca, a sondy 120 km dalej działały normalnie. Szukaliśmy jej nocą w lesie — bez skutku. Wylądowała na poligonie wojskowym w Nowej Dębie, a znalazło ją wojsko i zadzwoniło pod numer z naklejki na sondzie. Najprostsze zabezpieczenie okazało się najskuteczniejsze.\nCzego się nauczyliśmy: przed startem sprawdzać mapy zakłóceń GPS, czujnik ciśnienia do wysokości niezależnie od GPS (mamy go w sondzie), sygnał do namierzania albo lokalizator GSM, lepsze anteny LoRa."}, {"t": "Ranking wsparcia", "m": "Na koniec — kto nam pomógł. My, skill Kamila i naklejka, którą sami wydrukowaliśmy. I chcielibyśmy szczególnie podziękować naszej szkole. Za to, że dała nam pełną swobodę — tak pełną, że nie dostaliśmy ani złotówki, ani godziny, ani pomocy. Szczególne podziękowania dla Sobczak, który/która dopilnował(a), żeby nic nie przyszło nam za łatwo. Mimo to sonda poleciała na 26 km. Wszystko, co widzieliście, zrobiliśmy sami. Dziękujemy."}];
+const NOTES = /*NOTES*/[{"t": "Tytuł", "m": "Kim jesteśmy i skąd [DO UZUPEŁNIENIA]. StratoSTEAM to sonda, którą sami zaprojektowaliśmy, złożyliśmy i zaprogramowaliśmy. Balon wynosi ją do stratosfery, na ok. [DO UZUPEŁNIENIA] km — tam niebo jest czarne, a temperatura spada do −50 °C. Przez cały lot sonda mierzy, nagrywa i na bieżąco wysyła nam dane na Ziemię. Opowiemy w pięć minut, jak to działa i jak możecie polecieć z nami."}, {"t": "Sonda: co ma i jak jest zbudowana ★", "m": "prowadzimy wzrok od góry do dołu, przy każdej części jedno–dwa zdania:\n- <b>Komora spadochronu</b> — na samej górze, spadochron otwiera się po pęknięciu balonu.\n- <b>Raspberry Pi 5</b> — mózg sondy: zbiera dane z czujników, nagrywa film, wszystko zapisuje na karcie.\n- <b>ESP32-S3 z GPS i radiem LoRa</b> — łączność: co sekundę wysyła pozycję i pomiary na Ziemię, odbiera nasze polecenia.\n- <b>Kamery</b> — film Full HD przez cały lot i druga kamera do zdjęć.\n- <b>Czujniki</b> — temperatura, ciśnienie, wilgotność, przyspieszenie [?] które dokładnie.\n- <b>Bateria</b> — [DO UZUPEŁNIENIA] h pracy.\n- <b>Obudowa</b> — [DO UZUPEŁNIENIA] materiał, chroni elektronikę przed mrozem i uderzeniem przy lądowaniu.\n- <b>Antena 433 MHz</b> — zasięg [?] km.\nCałość waży do 1 kg. Wszystko zaprojektowaliśmy sami — ten model jest prosto z naszego projektu w Fusionie."}, {"t": "Misja: jak wyglądał lot i co nagraliśmy", "m": "6 grudnia wypuściliśmy sondę spod Lublina. Balon wznosił się równo, prawie 6 metrów na sekundę. Co sekundę dostawaliśmy pomiary: ciśnienie, temperaturę, wilgotność, przechylenie sondy i stan baterii — bateria trzymała równe 5,4 V, sonda prawie się nie kołysała. Jeszcze w trakcie lotu radiem przyszły zdjęcia — to jest widok z 450 metrów: nasze pole startowe, auto i plandeka. Balon pękł na ok. 26 km — to ponad dwa razy wyżej niż latają samoloty, a sonda po niecałych dwóch godzinach wylądowała na spadochronie pod Stalową Wolą."}, {"t": "Ktoś oszukał nasz GPS", "m": "Na 8,6 km nasz zapasowy tracker nagle stracił pozycję GPS — i nie odzyskał jej do końca lotu. Nadajnik działał dalej, bateria była dobra, ale zamiast pozycji wysyłał zera, a jego zegar co 12 minut cofał się do godziny 4 rano. Przeanalizowaliśmy telemetrię i oprogramowanie, porównaliśmy z innymi sondami tego dnia i z danymi samolotów: najbardziej prawdopodobny jest fałszywy sygnał GPS (spoofing) nad Lubelszczyzną — ten sam los spotkał drugi balon wypuszczony z tego samego miejsca, a sondy 120 km dalej działały normalnie. Szukaliśmy jej nocą w lesie — bez skutku. Wylądowała na poligonie wojskowym w Nowej Dębie, a znalazło ją wojsko i zadzwoniło pod numer z naklejki na sondzie. Najprostsze zabezpieczenie okazało się najskuteczniejsze.\nCzego się nauczyliśmy: przed startem sprawdzać mapy zakłóceń GPS, czujnik ciśnienia do wysokości niezależnie od GPS (mamy go w sondzie), sygnał do namierzania albo lokalizator GSM, lepsze anteny LoRa."}, {"t": "Zdjęcia — zakończenie", "m": "Na koniec kilka zdjęć z dnia lotu. Dziękujemy za uwagę!"}];
 
 // ── gwiazdy ──
 const sky = document.getElementById('sky'), cx = sky.getContext('2d');

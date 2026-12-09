@@ -10,8 +10,9 @@ def js(m):
 s = re.sub(r'<script src="([^"]+)"></script>', js, s)
 def img(m):
     data = base64.b64encode(open(os.path.join(D, m.group(1)), 'rb').read()).decode()
-    return 'src="data:image/png;base64,' + data + '"'
-s = re.sub(r'src="(img/[^"]+\.png)"', img, s)
+    mime = 'jpeg' if m.group(1).endswith('.jpg') else 'png'
+    return 'src="data:image/' + mime + ';base64,' + data + '"'
+s = re.sub(r'src="(img/[^"]+\.(?:png|jpg))"', img, s)
 assert 'src="img/' not in s and 'src="js/' not in s
 open(OUT, 'w', encoding='utf-8').write(s)
 print(OUT, round(os.path.getsize(OUT) / 1e6, 1), 'MB')
