@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StratoSTEAM — prezentacja</title>
+<style>
+  :root { --bg:#0d1117; --blue:#58a6ff; --txt:#e6edf3; --dim:#8b949e; --red:#f85149; --green:#3fb950;
+          --ease:cubic-bezier(.22,.8,.25,1); }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html, body { width:100%; height:100%; overflow:hidden; background:#000; color:var(--txt);
+               font-family:'Segoe UI','Noto Sans','DejaVu Sans',system-ui,sans-serif; }
+  #sky { position:fixed; inset:0; width:100%; height:100%; background:linear-gradient(#05060a, var(--bg)); }
+  #stage { position:absolute; left:50%; top:50%; width:1600px; height:900px; transform-origin:0 0; }
+
+  /* ── slajdy ── */
+  .slide { position:absolute; inset:0; opacity:0; pointer-events:none; overflow:hidden;
+           transition:opacity .7s ease, transform .9s var(--ease); transform:translateX(80px) scale(.98); }
+  .slide.active { opacity:1; transform:none; pointer-events:auto; }
+  .slide.past   { transform:translateX(-80px) scale(.98); }
+  .brand { position:absolute; left:54px; top:52px; font-size:22px; font-weight:700; z-index:9; }
+  .brand b, .blue { color:var(--blue); }
+
+  /* elementy wchodzące po wejściu na slajd (a) i po kliknięciu (f = fragment) */
+  .a, .f { opacity:0; transition:opacity .8s ease, transform 1s var(--ease), clip-path 1.6s var(--ease);
+           transition-delay:0s; }
+  .active .a { opacity:1; transform:none !important; transition-delay:var(--d,0s); }
+  .f.on { opacity:1; transform:none !important; transition-delay:var(--d,0s); }
+  .up    { transform:translateY(40px); }
+  .left  { transform:translateX(-60px); }
+  .right { transform:translateX(60px); }
+  .zoom  { transform:scale(.85); }
+
+  /* ── 1. tytuł ── */
+  .earth { position:absolute; left:-1120px; top:612px; width:4224px; height:4224px; border-radius:50%;
+           background:linear-gradient(#1a4a85 0, #123a6b 40px, #0b2545 160px, #071830 420px);
+           box-shadow:0 0 6px 2px rgba(88,166,255,.9), 0 0 40px 10px rgba(88,166,255,.35), 0 0 160px 40px rgba(88,166,255,.15);
+           transform:translateY(260px); transition:transform 2.2s var(--ease), opacity 1.2s; opacity:0; }
+  .active .earth { transform:none; opacity:1; }
+  .title1 { position:absolute; left:108px; top:322px; font-size:112px; font-weight:800; letter-spacing:-1px; }
+  .sub1 { position:absolute; left:114px; top:490px; font-size:30px; color:var(--dim); }
+  .probe1 { position:absolute; left:940px; top:132px; height:468px; }
+  .active .probe1 img { animation:float 6s ease-in-out infinite 2s; }
+  @keyframes float { 50% { transform:translateY(-14px) rotate(-1.5deg); } }
+  .probe1 img { height:100%; filter:drop-shadow(0 0 40px rgba(88,166,255,.25)); }
+
+  /* ── 2. sonda ── */
+  .h2 { position:absolute; left:54px; top:130px; font-size:52px; font-weight:800; }
+  .sub2 { position:absolute; left:57px; top:220px; font-size:24px; color:var(--dim); }
+  .hint { position:absolute; left:57px; bottom:70px; font-size:18px; color:var(--dim); }
+  .hint kbd { border:1px solid #30363d; border-radius:6px; padding:2px 8px; background:#161b22; color:var(--txt); }
+  #probe3d { position:absolute; left:330px; top:0; width:760px; height:900px; opacity:0; transition:opacity 1.2s ease .3s; }
+  .active #probe3d { opacity:1; }
+  .fallback .zl, .fallback .rz { display:block; }
+  .zl, .rz { position:absolute; display:none; transition:opacity 1s ease, transform 1.4s var(--ease); }
+  .zl { left:508px; top:256px; height:424px; }
+  .rz { left:600px; top:60px; height:780px; opacity:0; transform:scaleY(.42) scaleX(.9); }
+  .s2.step1 .zl { opacity:0; transform:scale(.7); }
+  .s2.step1 .rz { opacity:1; transform:none; }
+  #labels { position:absolute; inset:0; width:1600px; height:900px; pointer-events:none; overflow:visible; }
+  #labels polyline { fill:none; stroke:var(--dim); stroke-width:1.6; }
+  #labels circle { fill:var(--blue); filter:drop-shadow(0 0 4px var(--blue)); }
+  #labels text { fill:var(--txt); font-size:32px; font-weight:600; dominant-baseline:central; }
+  #labels .fb { opacity:0; transition:opacity .6s ease .9s; }
+  .s2.step1 #labels .fb { opacity:1; }
+  .credit { position:absolute; right:54px; bottom:40px; font-size:15px; color:var(--dim); }
+
+  /* ── 3. misja ── */
+  .num { position:absolute; top:150px; white-space:nowrap; }
+  .num .v { font-size:94px; font-weight:800; font-variant-numeric:tabular-nums; }
+  .num .u { font-size:44px; font-weight:600; color:var(--blue); margin-left:12px; }
+  .num .l { display:block; font-size:25px; color:var(--dim); margin:-6px 0 0 6px; }
+  .photo { position:absolute; left:108px; top:446px; width:648px; border:2px solid #30363d; }
+  .photo img { display:block; width:100%; }
+  .photo span { position:absolute; left:0; top:calc(100% + 12px); font-size:18px; color:var(--dim); white-space:nowrap; }
+  .chart { position:absolute; left:790px; top:438px; width:756px; clip-path:inset(0 100% 0 0); }
+  .chart.on { clip-path:inset(0 0 0 0); }
+  .chart img { width:100%; display:block; }
+
+  /* ── 4. GPS ── */
+  .big { position:absolute; left:108px; font-size:84px; font-weight:800; line-height:1; }
+  .glitch { animation:glitch 3.2s steps(1) infinite 1.5s; }
+  @keyframes glitch { 0%,90%,100% { text-shadow:none; transform:none; }
+    91% { text-shadow:-4px 0 var(--red), 4px 0 var(--green); transform:translateX(3px); }
+    93% { text-shadow:3px 0 var(--red), -3px 0 var(--blue); transform:translateX(-4px) skewX(-6deg); }
+    95% { text-shadow:none; transform:none; } }
+  .line4 { position:absolute; left:114px; top:572px; font-size:26px; opacity:.92; }
+  .map { position:absolute; right:108px; top:108px; height:738px; box-shadow:0 10px 60px rgba(0,0,0,.6); }
+  .map img { height:100%; display:block; }
+  .found { position:absolute; left:114px; top:660px; width:620px; padding:18px 24px; border-left:4px solid var(--green);
+           background:rgba(63,185,80,.1); font-size:24px; line-height:1.35; }
+  .found b { color:var(--green); }
+  .src4 { position:absolute; left:114px; bottom:62px; font-size:15px; color:var(--dim); }
+
+  /* ── 5. ranking ── */
+  .h5 { position:absolute; left:0; right:0; top:100px; text-align:center; font-size:77px; font-weight:800; }
+  .sub5 { position:absolute; left:0; right:0; top:222px; text-align:center; font-size:28px; color:var(--dim); }
+  .axis { position:absolute; left:515px; top:338px; width:2px; height:398px; background:var(--dim); opacity:.6; }
+  .row { position:absolute; left:0; width:1600px; height:48px; }
+  .row .who { position:absolute; right:calc(1600px - 480px); width:400px; text-align:right; top:0; line-height:48px;
+              font-size:27px; font-weight:600; white-space:nowrap; }
+  .row .bar { position:absolute; left:516px; top:0; height:48px; border-radius:8px; transform-origin:left;
+              transform:scaleX(0); transition:transform 1.2s var(--ease); transition-delay:var(--d,0s); }
+  .row .why { position:absolute; top:0; line-height:48px; font-size:20px; color:var(--dim); white-space:nowrap;
+              opacity:0; transition:opacity .6s; transition-delay:calc(var(--d,0s) + .9s); }
+  .row.on .bar { transform:scaleX(1); }
+  .row.on .why { opacity:1; }
+  .row { opacity:1 !important; }
+  .row.bad .bar { left:-120px; width:636px; border-radius:0; background:var(--red); transform-origin:right; }
+  .row.bad .who { color:#fff; font-weight:800; z-index:2; opacity:0; transition:opacity .4s .6s; }
+  .row.bad.on .who { opacity:1; }
+  .row.bad .arrow { position:absolute; left:20px; line-height:48px; font-size:30px; font-weight:800; color:#fff; z-index:2;
+                    opacity:0; transition:opacity .4s .8s; }
+  .row.bad.on .arrow { opacity:1; animation:flee 1s ease-in-out infinite 1.4s; }
+  @keyframes flee { 50% { transform:translateX(-10px); } }
+  .row.bad .why { color:var(--red); font-weight:600; }
+  .row.bad.on { animation:shake .5s ease 1.15s; }
+  @keyframes shake { 20%,60% { transform:translateX(-8px); } 40%,80% { transform:translateX(6px); } }
+  .end5 { position:absolute; left:0; right:0; top:762px; text-align:center; font-size:36px; font-weight:600; }
+
+  /* ── interfejs ── */
+  #bar { position:fixed; left:0; bottom:0; height:4px; background:var(--blue); transition:width .6s var(--ease); z-index:20; }
+  #count { position:fixed; right:18px; bottom:12px; font-size:14px; color:var(--dim); z-index:20; font-variant-numeric:tabular-nums; }
+  #notes { position:fixed; left:0; right:0; bottom:0; max-height:42%; overflow:auto; padding:20px 28px 28px;
+           background:rgba(13,17,23,.96); border-top:1px solid #30363d; font-size:19px; line-height:1.55; z-index:15;
+           transform:translateY(100%); transition:transform .4s var(--ease); white-space:pre-wrap; }
+  #notes.show { transform:none; }
+  #notes h3 { font-size:15px; color:var(--blue); text-transform:uppercase; letter-spacing:1px; margin-bottom:8px; }
+  #help { position:fixed; left:50%; top:20px; transform:translateX(-50%); padding:10px 18px; border-radius:8px;
+          background:rgba(22,27,34,.92); border:1px solid #30363d; color:var(--dim); font-size:15px; z-index:20;
+          transition:opacity 1s; }
+  @media print { #bar, #count, #notes, #help { display:none; } }
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+<div id="stage">
+
+  <!-- 1. Tytuł -->
+  <section class="slide s1">
+    <div class="earth"></div>
+    <div class="title1 a left" style="--d:.5s">Strato<span class="blue">STEAM</span></div>
+    <div class="sub1 a up" style="--d:1s">sonda stratosferyczna — od projektu do lotu</div>
+    <div class="probe1 a up" style="--d:1.2s;transform:translateY(240px)"><img src="img/sonda_zlozona.png" alt="sonda"></div>
+  </section>
+
+  <!-- 2. Co jest w środku -->
+  <section class="slide s2">
+    <div class="brand">Strato<b>STEAM</b></div>
+    <div class="h2 a left" style="--d:.2s">Co jest w środku</div>
+    <div class="sub2 a left" style="--d:.4s">każdą część zaprojektowaliśmy sami</div>
+    <img class="zl" src="img/sonda_zlozona.png" alt="sonda złożona">
+    <img class="rz" src="img/sonda_rozsunieta.png" alt="sonda rozsunięta">
+    <canvas id="probe3d"></canvas>
+    <svg id="labels" viewBox="0 0 1600 900"></svg>
+    <span class="f" data-step="1"></span>
+    <div class="credit">model: Fusion 360 · 3D na żywo (three.js)</div>
+  </section>
+
+  <!-- 3. Misja -->
+  <section class="slide s3">
+    <div class="brand">Strato<b>STEAM</b></div>
+    <div class="num a up" style="left:108px;--d:.2s"><span class="v" data-to="26" data-pre="~">~0</span><span class="u">km</span><span class="l">pęknięcie balonu</span></div>
+    <div class="num a up" style="left:588px;--d:.4s"><span class="v" data-to="5.7" data-dec="1">0</span><span class="u">m/s</span><span class="l">wznoszenie</span></div>
+    <div class="num a up" style="left:1068px;--d:.6s"><span class="v" data-to="110" data-time="1">0</span><span class="u">min</span><span class="l">lotu</span></div>
+    <div class="photo a zoom" style="--d:1s"><img src="img/lot_20261206_131538.png" alt="zdjęcie z 450 m"><span>zdjęcie przysłane radiem z 450 m: pole startowe, nasze auto i plandeka</span></div>
+    <div class="chart f" data-step="1"><img src="img/wykres_wysokosc.png" alt="wykres wysokości"></div>
+  </section>
+
+  <!-- 4. GPS -->
+  <section class="slide s4">
+    <div class="brand">Strato<b>STEAM</b></div>
+    <div class="big a left" style="top:306px;--d:.2s">Ktoś oszukał</div>
+    <div class="big a left" style="top:420px;--d:.5s"><span class="blue glitch" style="display:inline-block">nasz GPS.</span></div>
+    <div class="line4 a up" style="--d:.9s">Fałszywy sygnał na 8,6 km. Nadajnik działał do końca.</div>
+    <div class="map f right" data-step="1"><img src="img/mapa_ladowania.png" alt="mapa lądowania"></div>
+    <div class="found f up" data-step="2"><b>Odnaleziona!</b> Wylądowała na poligonie w Nowej Dębie — wojsko zadzwoniło pod numer z naklejki.</div>
+    <div class="src4">mapa: raport techniczny GNSS, 6.12.2026 (czas UTC)</div>
+  </section>
+
+  <!-- 5. Ranking wsparcia -->
+  <section class="slide s5">
+    <div class="h5 a up" style="--d:.2s">Ranking <span class="blue">wsparcia.</span></div>
+    <div class="sub5 a up" style="--d:.5s">Kto pomógł nam polecieć?</div>
+    <div class="axis a" style="--d:.8s"></div>
+    <div class="row f" data-step="1" style="top:354px;--d:0s"><span class="who">My</span><span class="bar" style="width:600px;background:var(--blue)"></span><span class="why" style="left:1134px">noce przy lutownicy i kodzie</span></div>
+    <div class="row f" data-step="1" style="top:448px;--d:.35s"><span class="who">Skill Kamila</span><span class="bar" style="width:510px;background:#a371f7"></span><span class="why" style="left:1044px">bez tego nic by nie poleciało</span></div>
+    <div class="row f" data-step="1" style="top:541px;--d:.7s"><span class="who">Naklejka</span><span class="bar" style="width:420px;background:#d29922"></span><span class="why" style="left:954px">sprowadziła sondę do domu</span></div>
+    <div class="row bad f" data-step="2" style="top:635px"><span class="arrow">←</span><span class="who">Szkoła i Sobczak</span><span class="bar"></span><span class="why" style="left:534px">0 godzin, 0 pomocy i dużo utrudnień — skala nie wystarczyła</span></div>
+    <div class="end5 f up" data-step="2" style="--d:1.8s">Sondę i tak wysłaliśmy na 26 km.</div>
+  </section>
+</div>
+
+<div id="notes"></div>
+<div id="bar"></div>
+<div id="count"></div>
+<div id="help">← → zmiana slajdu · N notatki · F pełny ekran</div>
+
+<script src="js/model.js"></script>
+<script src="js/sonda3d.js"></script>
+<script>
+// notatki prelegenta: sekcje „Mówimy” ze szkic.md
+const NOTES = /*NOTES*/[{"t": "Tytuł", "m": "Kim jesteśmy i skąd [DO UZUPEŁNIENIA]. StratoSTEAM to sonda, którą sami zaprojektowaliśmy, złożyliśmy i zaprogramowaliśmy. Balon wynosi ją do stratosfery, na ok. [DO UZUPEŁNIENIA] km — tam niebo jest czarne, a temperatura spada do −50 °C. Przez cały lot sonda mierzy, nagrywa i na bieżąco wysyła nam dane na Ziemię. Opowiemy w pięć minut, jak to działa i jak możecie polecieć z nami."}, {"t": "Sonda: co ma i jak jest zbudowana ★", "m": "prowadzimy wzrok od góry do dołu, przy każdej części jedno–dwa zdania:\n- <b>Komora spadochronu</b> — na samej górze, spadochron otwiera się po pęknięciu balonu.\n- <b>Raspberry Pi 5</b> — mózg sondy: zbiera dane z czujników, nagrywa film, wszystko zapisuje na karcie.\n- <b>ESP32-S3 z GPS i radiem LoRa</b> — łączność: co sekundę wysyła pozycję i pomiary na Ziemię, odbiera nasze polecenia.\n- <b>Kamery</b> — film Full HD przez cały lot i druga kamera do zdjęć.\n- <b>Czujniki</b> — temperatura, ciśnienie, wilgotność, przyspieszenie [?] które dokładnie.\n- <b>Bateria</b> — [DO UZUPEŁNIENIA] h pracy.\n- <b>Obudowa</b> — [DO UZUPEŁNIENIA] materiał, chroni elektronikę przed mrozem i uderzeniem przy lądowaniu.\n- <b>Antena 433 MHz</b> — zasięg [?] km.\nCałość waży do 1 kg. Wszystko zaprojektowaliśmy sami — ten model jest prosto z naszego projektu w Fusionie."}, {"t": "Misja: jak wyglądał lot i co nagraliśmy", "m": "6 grudnia wypuściliśmy sondę spod Lublina. Balon wznosił się równo, prawie 6 metrów na sekundę. Co sekundę dostawaliśmy pomiary: ciśnienie, temperaturę, wilgotność, przechylenie sondy i stan baterii — bateria trzymała równe 5,4 V, sonda prawie się nie kołysała. Jeszcze w trakcie lotu radiem przyszły zdjęcia — to jest widok z 450 metrów: nasze pole startowe, auto i plandeka. Balon pękł na ok. 26 km — to ponad dwa razy wyżej niż latają samoloty, a sonda po niecałych dwóch godzinach wylądowała na spadochronie pod Stalową Wolą."}, {"t": "Ktoś oszukał nasz GPS", "m": "Na 8,6 km nasz zapasowy tracker nagle stracił pozycję GPS — i nie odzyskał jej do końca lotu. Nadajnik działał dalej, bateria była dobra, ale zamiast pozycji wysyłał zera, a jego zegar co 12 minut cofał się do godziny 4 rano. Przeanalizowaliśmy telemetrię i oprogramowanie, porównaliśmy z innymi sondami tego dnia i z danymi samolotów: najbardziej prawdopodobny jest fałszywy sygnał GPS (spoofing) nad Lubelszczyzną — ten sam los spotkał drugi balon wypuszczony z tego samego miejsca, a sondy 120 km dalej działały normalnie. Szukaliśmy jej nocą w lesie — bez skutku. Wylądowała na poligonie wojskowym w Nowej Dębie, a znalazło ją wojsko i zadzwoniło pod numer z naklejki na sondzie. Najprostsze zabezpieczenie okazało się najskuteczniejsze.\nCzego się nauczyliśmy: przed startem sprawdzać mapy zakłóceń GPS, czujnik ciśnienia do wysokości niezależnie od GPS (mamy go w sondzie), sygnał do namierzania albo lokalizator GSM, lepsze anteny LoRa."}, {"t": "Ranking wsparcia", "m": "Na koniec — kto nam pomógł. My, skill Kamila i naklejka, którą sami wydrukowaliśmy. I chcielibyśmy szczególnie podziękować naszej szkole. Za to, że dała nam pełną swobodę — tak pełną, że nie dostaliśmy ani złotówki, ani godziny, ani pomocy. Szczególne podziękowania dla Sobczak, który/która dopilnował(a), żeby nic nie przyszło nam za łatwo. Mimo to sonda poleciała na 26 km. Wszystko, co widzieliście, zrobiliśmy sami. Dziękujemy."}];
+
+// ── gwiazdy ──
+const sky = document.getElementById('sky'), cx = sky.getContext('2d');
+let stars = [];
+function makeStars() {
+  sky.width = innerWidth * devicePixelRatio; sky.height = innerHeight * devicePixelRatio;
+  stars = Array.from({length: 320}, () => ({x: Math.random(), y: Math.random(), r: Math.random() ** 2 * 1.6 + .3,
+    a: Math.random() * .7 + .15, p: Math.random() * 6.28, s: Math.random() * 1.5 + .3}));
+}
+function drawSky(t) {
+  cx.clearRect(0, 0, sky.width, sky.height);
+  for (const s of stars) {
+    cx.globalAlpha = s.a * (.65 + .35 * Math.sin(t / 1000 * s.s + s.p));
+    cx.beginPath(); cx.arc(s.x * sky.width, s.y * sky.height, s.r * devicePixelRatio, 0, 6.28);
+    cx.fillStyle = '#fff'; cx.fill();
+  }
+  requestAnimationFrame(drawSky);
+}
+makeStars(); requestAnimationFrame(drawSky);
+
+// ── skalowanie sceny 1600×900 do okna ──
+const stage = document.getElementById('stage');
+function fit() {
+  const k = Math.min(innerWidth / 1600, innerHeight / 900);
+  stage.style.transform = `scale(${k}) translate(-50%,-50%)`;
+  if (window.probe) probe.resize(k);
+}
+addEventListener('resize', () => { fit(); makeStars(); });
+
+// ── slajd 2: sonda 3D rozsuwana w osi Z (js/sonda3d.js + js/model.js) ──
+var probe = null;
+try {
+  probe = Sonda3D.create(document.getElementById('probe3d'), document.getElementById('labels'), {x: 330, y: 0, w: 760, h: 900});
+} catch (e) {
+  console.warn('3D niedostępne, pokazuję obrazki:', e);
+  document.querySelector('.s2').classList.add('fallback');
+  // podpisy dla obrazka rozsuniętego (render/etykiety.json po przycięciu)
+  const LAB = [['komora spadochronu', 82.8, 1.7], ['kopuła', 99.3, 17.4], ['elektronika', 47.6, 28.1],
+    ['Raspberry Pi 5', 84.9, 30.6], ['zasilanie', 66.5, 36.3], ['izolacja', 98.4, 50.9], ['obudowa', 99.3, 56.4],
+    ['kamera', 56.9, 70.5], ['okno', 74.3, 76.2], ['stojak', 89.2, 91.9]];
+  const X0 = 600, Y0 = 60, Hh = 780, Ww = Hh * 526 / 1866, LX = X0 + Ww + 120;
+  let prev = -1e9, html = '';
+  LAB.map(([t, px, py]) => [X0 + px / 100 * Ww + 14, Y0 + py / 100 * Hh, t]).sort((a, b) => a[1] - b[1])
+    .forEach(([x, y, t]) => { const ly = Math.max(y, prev + 56); prev = ly;
+      html += `<polyline class="fb" points="${x},${y} ${LX - 54},${ly} ${LX - 12},${ly}"/><circle class="fb" cx="${x}" cy="${y}" r="5"/><text class="fb" x="${LX}" y="${ly}">${t}</text>`; });
+  document.getElementById('labels').innerHTML = html;
+}
+
+// ── liczniki na slajdzie 3 ──
+function countUp(slide) {
+  slide.querySelectorAll('.v[data-to]').forEach(el => {
+    const to = +el.dataset.to, t0 = performance.now(), dur = 1600, delay = 300;
+    const fmt = v => el.dataset.time ? `${Math.floor(v / 60)} h ${String(Math.round(v % 60)).padStart(2, ' ')}`
+      : (el.dataset.pre || '') + v.toFixed(+(el.dataset.dec || 0)).replace('.', ',');
+    el.textContent = fmt(0);
+    (function tick(now) {
+      const p = Math.min(1, Math.max(0, (now - t0 - delay) / dur)), e = 1 - (1 - p) ** 3;
+      el.textContent = fmt(el.dataset.time ? Math.round(to * e) : to * e);
+      if (p < 1 && slide.classList.contains('active')) requestAnimationFrame(tick); else el.textContent = fmt(to);
+    })(t0);
+  });
+}
+
+// ── nawigacja: slajdy + kroki (fragmenty) ──
+const slides = [...document.querySelectorAll('.slide')];
+const steps = slides.map(s => Math.max(0, ...[...s.querySelectorAll('.f')].map(f => +f.dataset.step)));
+let cur = 0, step = 0;
+const notes = document.getElementById('notes');
+
+function render(enter) {
+  slides.forEach((s, i) => {
+    s.classList.toggle('active', i === cur); s.classList.toggle('past', i < cur);
+    if (i === cur) {
+      s.querySelectorAll('.f').forEach(f => f.classList.toggle('on', +f.dataset.step <= step));
+      for (let k = 1; k <= steps[i]; k++) s.classList.toggle('step' + k, k <= step);
+    }
+  });
+  if (enter && slides[cur].classList.contains('s3')) countUp(slides[cur]);
+  if (probe) { const on2 = slides[cur].classList.contains('s2'); probe.setActive(on2); probe.explode(on2 && step >= 1, enter); }
+  const total = steps.reduce((a, b) => a + b + 1, 0), done = steps.slice(0, cur).reduce((a, b) => a + b + 1, 0) + step + 1;
+  document.getElementById('bar').style.width = (done / total * 100) + '%';
+  document.getElementById('count').textContent = `${cur + 1} / ${slides.length}`;
+  const n = NOTES[cur] || {};
+  notes.innerHTML = `<h3>Slajd ${cur + 1} — ${n.t || ''}</h3>${n.m || ''}`;
+  history.replaceState(null, '', '#' + (cur + 1) + (step ? '.' + step : ''));
+}
+function leave(i) {   // przy wyjściu ze slajdu chowamy jego fragmenty, by przy powrocie zagrały od nowa
+  slides[i].querySelectorAll('.f').forEach(f => f.classList.remove('on'));
+  for (let k = 1; k <= steps[i]; k++) slides[i].classList.remove('step' + k);
+}
+function next() {
+  if (step < steps[cur]) { step++; render(false); }
+  else if (cur < slides.length - 1) { leave(cur); cur++; step = 0; render(true); }
+}
+function prev() {
+  if (step > 0) { step--; render(false); }
+  else if (cur > 0) { leave(cur); cur--; step = steps[cur]; render(true); }
+}
+function go(i) { leave(cur); fit();
+cur = Math.max(0, Math.min(slides.length - 1, i)); step = 0; render(true); }
+
+addEventListener('keydown', e => {
+  if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); next(); }
+  else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); prev(); }
+  else if (e.key === 'Home') go(0);
+  else if (e.key === 'End') go(slides.length - 1);
+  else if (e.key.toLowerCase() === 'n') notes.classList.toggle('show');
+  else if (e.key.toLowerCase() === 'f') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  else if (/^[1-9]$/.test(e.key)) go(+e.key - 1);
+});
+addEventListener('click', e => { if (!notes.contains(e.target)) (e.clientX < innerWidth / 4 ? prev : next)(); });
+let tx = null;
+addEventListener('touchstart', e => tx = e.touches[0].clientX);
+addEventListener('touchend', e => { const d = e.changedTouches[0].clientX - tx; if (Math.abs(d) > 50) (d < 0 ? next : prev)(); });
+setTimeout(() => document.getElementById('help').style.opacity = 0, 4000);
+
+fit();
+{ const [a, b] = location.hash.slice(1).split('.');          // #3 albo #2.1 (slajd.krok)
+  cur = Math.max(0, Math.min(slides.length - 1, (parseInt(a) || 1) - 1));
+  step = Math.max(0, Math.min(steps[cur], parseInt(b) || 0)); }
+requestAnimationFrame(() => render(true));
+</script>
+</body>
+</html>
