@@ -42,7 +42,6 @@ note(t_fix, 8.6, 'utrata GPS: 8,6 km' + chr(10) + '(fałszywy sygnał)', 6, -1.5
 ax.scatter([t_burst], [26.5], s=110, marker='*', color=TXT, edgecolor=SURF, linewidth=1, zorder=5)
 note(t_burst, 26.5, 'pęknięcie balonu ~26 km', -4, -0.9, ha='right')
 note(t_burst + dt[-1], 0, 'lądowanie' + chr(10) + '~15:03', 3, 4, ha='left')
-k = np.argmin(abs(h - 0.456)); note(m[k], h[k], 'zdjęcie z 450 m', 7, 1.6)
 ax.text(2, 22.5, '— pomiar: nasze radio     - - -  tracker HAY + model z raportu', color=DIM, fontsize=8)
 ax.set_xlabel('minuty od startu (13:14)', color=DIM, fontsize=9)
 ax.set_ylabel('wysokość [km]', color=DIM, fontsize=9)

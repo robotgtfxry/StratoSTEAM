@@ -101,7 +101,9 @@ fig = new(); ax = background(fig)
 earth(ax, W * 0.62, -15.2, 17.6)
 place(ax, zlozona, cx=W * 0.75, cy=4.45, h=3.9)
 two(ax, 0.9, 4.25, 'Strato', 'STEAM', fontsize=64, fontweight='bold', va='center', zorder=5)
-ax.text(0.95, 3.25, 'sonda stratosferyczna — od projektu do lotu', color=DIM, fontsize=17, va='center', zorder=5)
+t = ax.text(0.95, 3.25, 'projekt ', color=DIM, fontsize=17, va='center', zorder=5)
+bb = t.get_window_extent(fig.canvas.get_renderer()).transformed(ax.transData.inverted())
+ax.text(bb.x1, 3.25, 'strato.exe', color=TXT, fontsize=17, family='Consolas', va='center', zorder=5)
 pages.append(fig)
 
 # ── 2. Sonda rozsunięta w osi Z ──────────────────────────────────────────────
@@ -121,7 +123,6 @@ for (px, py, label), y in zip(lab, ly):
     ax.plot([px, lx - 0.45, lx - 0.1], [py, y, y], color=DIM, lw=1.0, alpha=.9, zorder=5)
     ax.scatter([px], [py], s=16, color=BLUE, zorder=6)
     ax.text(lx, y, label, color=TXT, fontsize=19, fontweight='semibold', va='center', zorder=6)
-ax.text(W - 0.45, 0.4, 'model: Fusion 360 · render: Blender', color=DIM, fontsize=9, ha='right', zorder=5)
 pages.append(fig)
 
 # ── 3. Misja ─────────────────────────────────────────────────────────────────

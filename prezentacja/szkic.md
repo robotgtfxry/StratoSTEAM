@@ -51,7 +51,7 @@ Całość waży do 1 kg. Wszystko zaprojektowaliśmy sami — ten model jest pro
 
 **Lot: 6 grudnia 2026, start ok. 13:14 czasu polskiego, ok. 30 km na zachód od Lublina.** W kuli: nasza elektronika (Raspberry Pi, ESP32, LoRa, kamery) + zapasowy tracker HF8HAY (RS41). Źródła: nasz serwer (287 pakietów LoRa) + raport techniczny GNSS (`raport/raport_gps_v2.pdf`).
 
-**Na slajdzie:** zdjęcie przysłane radiem z 450 m na cały ekran (`zdjecia-z-lotu/lot_20261206_131538.png` — pole startowe, auto, plandeka), na nim trzy liczby:
+**Na slajdzie:** zdjęcie przysłane radiem na cały ekran (`zdjecia-z-lotu/lot_20261206_131538.png` — pole startowe, auto, plandeka), na nim trzy liczby:
 
 **~26 km** pęknięcie balonu · **5,7 m/s** wznoszenie · **1 h 50 min** lotu
 
@@ -64,7 +64,7 @@ W rogu wykres całego lotu (`zdjecia-z-lotu/wykres_wysokosc.png`): linia ciągł
 | 1 h 50 min | start 13:14 → lądowanie (model) ok. 15:03 |
 
 **Mówimy (~75 s):**
-6 grudnia wypuściliśmy sondę spod Lublina. Balon wznosił się równo, prawie 6 metrów na sekundę. Co sekundę dostawaliśmy pomiary: ciśnienie, temperaturę, wilgotność, przechylenie sondy i stan baterii — bateria trzymała równe 5,4 V, sonda prawie się nie kołysała. Jeszcze w trakcie lotu radiem przyszły zdjęcia — to jest widok z 450 metrów: nasze pole startowe, auto i plandeka. Balon pękł na ok. 26 km — to ponad dwa razy wyżej niż latają samoloty, a sonda po niecałych dwóch godzinach wylądowała na spadochronie pod Stalową Wolą.
+6 grudnia wypuściliśmy sondę spod Lublina. Balon wznosił się równo, prawie 6 metrów na sekundę. Co sekundę dostawaliśmy pomiary: ciśnienie, temperaturę, wilgotność, przechylenie sondy i stan baterii — bateria trzymała równe 5,4 V, sonda prawie się nie kołysała. Jeszcze w trakcie lotu radiem przyszły zdjęcia — na tym widać nasze pole startowe, auto i plandekę. Balon pękł na ok. 26 km — to ponad dwa razy wyżej niż latają samoloty, a sonda po niecałych dwóch godzinach wylądowała na spadochronie pod Stalową Wolą.
 
 ---
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>StratoSTEAM — prezentacja</title>
+<title>StratoSTEM — prezentacja</title>
 <style>
   :root { --bg:#0d1117; --blue:#58a6ff; --txt:#e6edf3; --dim:#8b949e; --red:#f85149; --green:#3fb950;
           --ease:cubic-bezier(.22,.8,.25,1); }
@@ -39,7 +39,10 @@
   .active .earth { transform:none; opacity:1; }
   .title1 { position:absolute; left:108px; top:322px; font-size:112px; font-weight:800; letter-spacing:-1px; }
   .sub1 { position:absolute; left:114px; top:490px; font-size:30px; color:var(--dim); }
-  .probe1 { position:absolute; left:940px; top:132px; height:468px; }
+  .exe { font-family:Consolas,'Cascadia Mono','DejaVu Sans Mono',monospace; color:var(--txt); }
+  .exe::after { content:'_'; color:var(--blue); animation:blink 1.1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity:0; } }
+  .probe1 { position:absolute; left:940px; top:132px; height:531px; }
   .active .probe1 img { animation:float 6s ease-in-out infinite 2s; }
   @keyframes float { 50% { transform:translateY(-14px) rotate(-1.5deg); } }
   .probe1 img { height:100%; filter:drop-shadow(0 0 40px rgba(88,166,255,.25)); }
@@ -51,7 +54,7 @@
   .active #probe3d { opacity:1; }
   .fallback .zl, .fallback .rz { display:block; }
   .zl, .rz { position:absolute; display:none; transition:opacity 1s ease, transform 1.4s var(--ease); }
-  .zl { left:508px; top:256px; height:424px; }
+  .zl { left:508px; top:256px; height:481px; }
   .rz { left:600px; top:60px; height:780px; opacity:0; transform:scaleY(.42) scaleX(.9); }
   .s2.step1 .zl { opacity:0; transform:scale(.7); }
   .s2.step1 .rz { opacity:1; transform:none; }
@@ -61,7 +64,6 @@
   #labels text { fill:var(--txt); font-size:32px; font-weight:600; dominant-baseline:central; }
   #labels .fb { opacity:0; transition:opacity .6s ease .9s; }
   .s2.step1 #labels .fb { opacity:1; }
-  .credit { position:absolute; right:54px; bottom:40px; font-size:15px; color:var(--dim); }
 
   /* ── 3. misja ── */
   .num { position:absolute; top:150px; white-space:nowrap; }
@@ -88,7 +90,7 @@
 
   /* ── 5. zdjęcia ── */
   .h5 { position:absolute; left:0; right:0; top:56px; text-align:center; font-size:72px; font-weight:800; }
-  .pol { position:absolute; top:190px; padding:12px; background:#f4f1ea; border-radius:4px;
+  .pol { position:absolute; top:128px; padding:12px; background:#f4f1ea; border-radius:4px;
          box-shadow:0 18px 50px rgba(0,0,0,.65); opacity:0;
          transform:translateY(120px) rotate(0deg) scale(.9);
          transition:opacity .8s ease, transform 1.3s var(--ease); transition-delay:0s; }
@@ -96,13 +98,12 @@
   .active .pol { opacity:1; transform:translateY(0) rotate(var(--r)) scale(1); transition-delay:var(--d); }
   .active .pol:hover { transform:translateY(-10px) rotate(0deg) scale(1.03); transition-delay:0s; z-index:5; }
   /* ── interfejs ── */
-  #count { position:fixed; right:18px; bottom:12px; font-size:14px; color:var(--dim); z-index:20; font-variant-numeric:tabular-nums; }
   #notes { position:fixed; left:0; right:0; bottom:0; max-height:42%; overflow:auto; padding:20px 28px 28px;
            background:rgba(13,17,23,.96); border-top:1px solid #30363d; font-size:19px; line-height:1.55; z-index:15;
            transform:translateY(100%); transition:transform .4s var(--ease); white-space:pre-wrap; }
   #notes.show { transform:none; }
   #notes h3 { font-size:15px; color:var(--blue); text-transform:uppercase; letter-spacing:1px; margin-bottom:8px; }
-  @media print { #count, #notes { display:none; } }
+  @media print { #notes { display:none; } }
 </style>
 </head>
 <body>
@@ -112,14 +113,14 @@
   <!-- 1. Tytuł -->
   <section class="slide s1">
     <div class="earth"></div>
-    <div class="title1 a left" style="--d:.5s">Strato<span class="blue">STEAM</span></div>
-    <div class="sub1 a up" style="--d:1s">sonda stratosferyczna — od projektu do lotu</div>
+    <div class="title1 a left" style="--d:.5s">Strato<span class="blue">STEM</span></div>
+    <div class="sub1 a up" style="--d:1s">projekt <span class="exe">strato.exe</span></div>
     <div class="probe1 a up" style="--d:1.2s;transform:translateY(240px)"><img src="img/sonda_zlozona.png" alt="sonda"></div>
   </section>
 
   <!-- 2. Co jest w środku -->
   <section class="slide s2">
-    <div class="brand">Strato<b>STEAM</b></div>
+    <div class="brand">Strato<b>STEM</b></div>
     <div class="h2 a left" style="--d:.2s">Co jest w środku</div>
     <div class="sub2 a left" style="--d:.4s">każdą część zaprojektowaliśmy sami</div>
     <img class="zl" src="img/sonda_zlozona.png" alt="sonda złożona">
@@ -127,12 +128,11 @@
     <canvas id="probe3d"></canvas>
     <svg id="labels" viewBox="0 0 1600 900"></svg>
     <span class="f" data-step="1"></span>
-    <div class="credit">model: Fusion 360 · 3D na żywo (three.js)</div>
   </section>
 
   <!-- 3. Misja -->
   <section class="slide s3">
-    <div class="brand">Strato<b>STEAM</b></div>
+    <div class="brand">Strato<b>STEM</b></div>
     <div class="num a up" style="left:108px;--d:.2s"><span class="v" data-to="26" data-pre="~">~0</span><span class="u">km</span><span class="l">pęknięcie balonu</span></div>
     <div class="num a up" style="left:588px;--d:.4s"><span class="v" data-to="5.7" data-dec="1">0</span><span class="u">m/s</span><span class="l">wznoszenie</span></div>
     <div class="num a up" style="left:1068px;--d:.6s"><span class="v" data-to="110" data-time="1">0</span><span class="u">min</span><span class="l">lotu</span></div>
@@ -142,7 +142,7 @@
 
   <!-- 4. GPS -->
   <section class="slide s4">
-    <div class="brand">Strato<b>STEAM</b></div>
+    <div class="brand">Strato<b>STEM</b></div>
     <div class="big a left" style="top:306px;--d:.2s">Ktoś oszukał</div>
     <div class="big a left" style="top:420px;--d:.5s"><span class="blue glitch" style="display:inline-block">nasz GPS.</span></div>
     <div class="line4 a up" style="--d:.9s">Fałszywy sygnał na 8,6 km. Nadajnik działał do końca.</div>
@@ -152,21 +152,19 @@
 
   <!-- 5. Zdjęcia — zakończenie -->
   <section class="slide s5">
-    <div class="h5 a up" style="--d:1.6s">Dziękujemy<span class="blue">!</span></div>
     <div class="pol" style="left:150px;--r:-4deg;--d:.2s"><img src="img/koniec1.jpg" alt="sonda w bagażniku"></div>
-    <div class="pol" style="left:660px;top:170px;--r:1.5deg;--d:.55s"><img src="img/koniec2.jpg" alt="start balonu"></div>
+    <div class="pol" style="left:660px;top:108px;--r:1.5deg;--d:.55s"><img src="img/koniec2.jpg" alt="start balonu"></div>
     <div class="pol" style="left:1000px;--r:4deg;--d:.9s"><img src="img/koniec3.jpg" alt="wieczór po locie"></div>
   </section>
 </div>
 
 <div id="notes"></div>
-<div id="count"></div>
 
 <script src="js/model.js"></script>
 <script src="js/sonda3d.js"></script>
 <script>
 // notatki prelegenta: sekcje „Mówimy” ze szkic.md
-const NOTES = /*NOTES*/[{"t": "Tytuł", "m": "Kim jesteśmy i skąd [DO UZUPEŁNIENIA]. StratoSTEAM to sonda, którą sami zaprojektowaliśmy, złożyliśmy i zaprogramowaliśmy. Balon wynosi ją do stratosfery, na ok. [DO UZUPEŁNIENIA] km — tam niebo jest czarne, a temperatura spada do −50 °C. Przez cały lot sonda mierzy, nagrywa i na bieżąco wysyła nam dane na Ziemię. Opowiemy w pięć minut, jak to działa i jak możecie polecieć z nami."}, {"t": "Sonda: co ma i jak jest zbudowana ★", "m": "prowadzimy wzrok od góry do dołu, przy każdej części jedno–dwa zdania:\n- <b>Komora spadochronu</b> — na samej górze, spadochron otwiera się po pęknięciu balonu.\n- <b>Raspberry Pi 5</b> — mózg sondy: zbiera dane z czujników, nagrywa film, wszystko zapisuje na karcie.\n- <b>ESP32-S3 z GPS i radiem LoRa</b> — łączność: co sekundę wysyła pozycję i pomiary na Ziemię, odbiera nasze polecenia.\n- <b>Kamery</b> — film Full HD przez cały lot i druga kamera do zdjęć.\n- <b>Czujniki</b> — temperatura, ciśnienie, wilgotność, przyspieszenie [?] które dokładnie.\n- <b>Bateria</b> — [DO UZUPEŁNIENIA] h pracy.\n- <b>Obudowa</b> — [DO UZUPEŁNIENIA] materiał, chroni elektronikę przed mrozem i uderzeniem przy lądowaniu.\n- <b>Antena 433 MHz</b> — zasięg [?] km.\nCałość waży do 1 kg. Wszystko zaprojektowaliśmy sami — ten model jest prosto z naszego projektu w Fusionie."}, {"t": "Misja: jak wyglądał lot i co nagraliśmy", "m": "6 grudnia wypuściliśmy sondę spod Lublina. Balon wznosił się równo, prawie 6 metrów na sekundę. Co sekundę dostawaliśmy pomiary: ciśnienie, temperaturę, wilgotność, przechylenie sondy i stan baterii — bateria trzymała równe 5,4 V, sonda prawie się nie kołysała. Jeszcze w trakcie lotu radiem przyszły zdjęcia — to jest widok z 450 metrów: nasze pole startowe, auto i plandeka. Balon pękł na ok. 26 km — to ponad dwa razy wyżej niż latają samoloty, a sonda po niecałych dwóch godzinach wylądowała na spadochronie pod Stalową Wolą."}, {"t": "Ktoś oszukał nasz GPS", "m": "Na 8,6 km nasz zapasowy tracker nagle stracił pozycję GPS — i nie odzyskał jej do końca lotu. Nadajnik działał dalej, bateria była dobra, ale zamiast pozycji wysyłał zera, a jego zegar co 12 minut cofał się do godziny 4 rano. Przeanalizowaliśmy telemetrię i oprogramowanie, porównaliśmy z innymi sondami tego dnia i z danymi samolotów: najbardziej prawdopodobny jest fałszywy sygnał GPS (spoofing) nad Lubelszczyzną — ten sam los spotkał drugi balon wypuszczony z tego samego miejsca, a sondy 120 km dalej działały normalnie. Szukaliśmy jej nocą w lesie — bez skutku. Wylądowała na poligonie wojskowym w Nowej Dębie, a znalazło ją wojsko i zadzwoniło pod numer z naklejki na sondzie. Najprostsze zabezpieczenie okazało się najskuteczniejsze.\nCzego się nauczyliśmy: przed startem sprawdzać mapy zakłóceń GPS, czujnik ciśnienia do wysokości niezależnie od GPS (mamy go w sondzie), sygnał do namierzania albo lokalizator GSM, lepsze anteny LoRa."}, {"t": "Zdjęcia — zakończenie", "m": "Na koniec kilka zdjęć z dnia lotu. Dziękujemy za uwagę!"}];
+const NOTES = /*NOTES*/[{"t": "Tytuł", "m": "Kim jesteśmy i skąd [DO UZUPEŁNIENIA]. StratoSTEM to sonda, którą sami zaprojektowaliśmy, złożyliśmy i zaprogramowaliśmy. Balon wynosi ją do stratosfery, na ok. [DO UZUPEŁNIENIA] km — tam niebo jest czarne, a temperatura spada do −50 °C. Przez cały lot sonda mierzy, nagrywa i na bieżąco wysyła nam dane na Ziemię. Opowiemy w pięć minut, jak to działa i jak możecie polecieć z nami."}, {"t": "Sonda: co ma i jak jest zbudowana ★", "m": "prowadzimy wzrok od góry do dołu, przy każdej części jedno–dwa zdania:\n- <b>Komora spadochronu</b> — na samej górze, spadochron otwiera się po pęknięciu balonu.\n- <b>Raspberry Pi 5</b> — mózg sondy: zbiera dane z czujników, nagrywa film, wszystko zapisuje na karcie.\n- <b>ESP32-S3 z GPS i radiem LoRa</b> — łączność: co sekundę wysyła pozycję i pomiary na Ziemię, odbiera nasze polecenia.\n- <b>Kamery</b> — film Full HD przez cały lot i druga kamera do zdjęć.\n- <b>Czujniki</b> — temperatura, ciśnienie, wilgotność, przyspieszenie [?] które dokładnie.\n- <b>Bateria</b> — [DO UZUPEŁNIENIA] h pracy.\n- <b>Obudowa</b> — [DO UZUPEŁNIENIA] materiał, chroni elektronikę przed mrozem i uderzeniem przy lądowaniu.\n- <b>Antena 433 MHz</b> — zasięg [?] km.\nCałość waży do 1 kg. Wszystko zaprojektowaliśmy sami — ten model jest prosto z naszego projektu w Fusionie."}, {"t": "Misja: jak wyglądał lot i co nagraliśmy", "m": "6 grudnia wypuściliśmy sondę spod Lublina. Balon wznosił się równo, prawie 6 metrów na sekundę. Co sekundę dostawaliśmy pomiary: ciśnienie, temperaturę, wilgotność, przechylenie sondy i stan baterii — bateria trzymała równe 5,4 V, sonda prawie się nie kołysała. Jeszcze w trakcie lotu radiem przyszły zdjęcia — na tym widać nasze pole startowe, auto i plandekę. Balon pękł na ok. 26 km — to ponad dwa razy wyżej niż latają samoloty, a sonda po niecałych dwóch godzinach wylądowała na spadochronie pod Stalową Wolą."}, {"t": "Ktoś oszukał nasz GPS", "m": "Na 8,6 km nasz zapasowy tracker nagle stracił pozycję GPS — i nie odzyskał jej do końca lotu. Nadajnik działał dalej, bateria była dobra, ale zamiast pozycji wysyłał zera, a jego zegar co 12 minut cofał się do godziny 4 rano. Przeanalizowaliśmy telemetrię i oprogramowanie, porównaliśmy z innymi sondami tego dnia i z danymi samolotów: najbardziej prawdopodobny jest fałszywy sygnał GPS (spoofing) nad Lubelszczyzną — ten sam los spotkał drugi balon wypuszczony z tego samego miejsca, a sondy 120 km dalej działały normalnie. Szukaliśmy jej nocą w lesie — bez skutku. Wylądowała na poligonie wojskowym w Nowej Dębie, a znalazło ją wojsko i zadzwoniło pod numer z naklejki na sondzie. Najprostsze zabezpieczenie okazało się najskuteczniejsze.\nCzego się nauczyliśmy: przed startem sprawdzać mapy zakłóceń GPS, czujnik ciśnienia do wysokości niezależnie od GPS (mamy go w sondzie), sygnał do namierzania albo lokalizator GSM, lepsze anteny LoRa."}, {"t": "Zdjęcia — zakończenie", "m": "Na koniec kilka zdjęć z dnia lotu."}];
 
 // ── gwiazdy ──
 const sky = document.getElementById('sky'), cx = sky.getContext('2d');
@@ -204,10 +202,18 @@ try {
   console.warn('3D niedostępne, pokazuję obrazki:', e);
   document.querySelector('.s2').classList.add('fallback');
   // podpisy dla obrazka rozsuniętego (render/etykiety.json po przycięciu)
-  const LAB = [['komora spadochronu', 82.8, 1.7], ['kopuła', 99.3, 17.4], ['elektronika', 47.6, 28.1],
-    ['Raspberry Pi 5', 84.9, 30.6], ['zasilanie', 66.5, 36.3], ['izolacja', 98.4, 50.9], ['obudowa', 99.3, 56.4],
-    ['kamera', 56.9, 70.5], ['okno', 74.3, 76.2], ['stojak', 89.2, 91.9]];
-  const X0 = 600, Y0 = 60, Hh = 780, Ww = Hh * 526 / 1866, LX = X0 + Ww + 120;
+  const LAB = [["komora spadochronu", 82.8, 1.7],
+    ["kopuła", 99.3, 17.4],
+    ["elektronika", 47.7, 28.1],
+    ["Raspberry Pi 5", 84.9, 30.6],
+    ["zasilanie", 66.6, 36.3],
+    ["izolacja", 98.4, 50.9],
+    ["obudowa", 99.3, 56.4],
+    ["antena 433 MHz", 96.1, 68.3],
+    ["kamera", 57.0, 70.5],
+    ["okno", 74.4, 76.2],
+    ["stojak", 89.2, 91.9]];
+  const X0 = 600, Y0 = 60, Hh = 780, Ww = Hh * 527 / 1866, LX = X0 + Ww + 120;
   let prev = -1e9, html = '';
   LAB.map(([t, px, py]) => [X0 + px / 100 * Ww + 14, Y0 + py / 100 * Hh, t]).sort((a, b) => a[1] - b[1])
     .forEach(([x, y, t]) => { const ly = Math.max(y, prev + 56); prev = ly;
@@ -246,7 +252,6 @@ function render(enter) {
   });
   if (enter && slides[cur].classList.contains('s3')) countUp(slides[cur]);
   if (probe) { const on2 = slides[cur].classList.contains('s2'); probe.setActive(on2); probe.explode(on2 && step >= 1, enter); }
-  document.getElementById('count').textContent = `${cur + 1} / ${slides.length}`;
   const n = NOTES[cur] || {};
   notes.innerHTML = `<h3>Slajd ${cur + 1} — ${n.t || ''}</h3>${n.m || ''}`;
   history.replaceState(null, '', '#' + (cur + 1) + (step ? '.' + step : ''));
@@ -279,6 +284,16 @@ addEventListener('click', e => { if (!notes.contains(e.target)) (e.clientX < inn
 let tx = null;
 addEventListener('touchstart', e => tx = e.touches[0].clientX);
 addEventListener('touchend', e => { const d = e.changedTouches[0].clientX - tx; if (Math.abs(d) > 50) (d < 0 ? next : prev)(); });
+
+// ── ekran nie gaśnie w trakcie prezentacji (Screen Wake Lock) ──
+let wake = null;
+async function keepAwake() {
+  if (!('wakeLock' in navigator) || document.visibilityState !== 'visible' || (wake && !wake.released)) return;
+  try { wake = await navigator.wakeLock.request('screen'); } catch (e) { console.warn('wake lock:', e); }
+}
+keepAwake();
+document.addEventListener('visibilitychange', keepAwake);   // po powrocie do karty / z pełnego ekranu
+addEventListener('click', keepAwake); addEventListener('keydown', keepAwake);
 
 fit();
 { const [a, b] = location.hash.slice(1).split('.');          // #3 albo #2.1 (slajd.krok)

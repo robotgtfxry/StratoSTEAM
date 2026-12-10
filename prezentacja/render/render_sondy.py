@@ -67,7 +67,7 @@ def srgb(h):
 
 MATS = {
     'kopula': mat('kopula', srgb('#eef2f6'), 0.32, coat=0.4),
-    'styro': mat('styro', srgb('#79b8ff'), 0.85),
+    'styro': mat('styro', srgb('#f29bbf'), 0.85),
     'koszyk': mat('koszyk', srgb('#f0883e'), 0.45),
     'bateria': mat('bateria', srgb('#3fb950'), 0.35),
     'pcb': mat('pcb', srgb('#1a7f37'), 0.4),
@@ -147,6 +147,34 @@ AZIM = -32                                                  # azymut kamery (aim
 # obrót wokół osi Z do kamery + odsunięcie w głąb, żeby linie podpisów się nie krzyżowały
 SHIFT = {'elektronika': Vector((0, 5.0, 0)), 'rpi5': Vector((0, -4.0, 0))}
 TOP_ANCHOR = {'elektronika'}                    # podpis przy górnej krawędzi, nie w środku
+
+# ── antena ćwierćfalowa 433 MHz (λ/4 ≈ 17,3 cm, u nas skrócona do ~7 cm) do odbioru LoRa ─────────────────
+# Wystaje z dna kuli obok okna, w dół i odchylona o 40° od pionu (w prawo w kadrze kamery).
+def rod(group, p0, d, length, r, m):
+    """Walec o promieniu r od punktu p0 wzdłuż kierunku d."""
+    bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=r, depth=length, location=p0 + d * (length / 2))
+    o = bpy.context.active_object; o.name = f'{group}_{len(objs.get(group, []))}'
+    o.rotation_euler = d.to_track_quat('Z', 'Y').to_euler()
+    bpy.ops.object.transform_apply(rotation=True)
+    bpy.ops.object.shade_smooth()
+    o.data.materials.append(MATS[m])
+    objs.setdefault(group, []).append(o); base_loc[o.name] = o.location.copy()
+    return o
+
+
+ANT_LEN, ANT_DEG = 7.0, 40
+MATS['drut'] = mat('drut', srgb('#d8dee4'), 0.35)                       # jasny drut — widoczny na czarnym tle
+a = math.radians(AZIM); side = Vector((math.cos(a), math.sin(a), 0))     # „w prawo” w kadrze
+ant_base = side * 9.5 + Vector((0, 0, -13.0))                            # płaskie dno obudowy, obok okna
+ant_dir = (side * math.sin(math.radians(ANT_DEG)) + Vector((0, 0, -math.cos(math.radians(ANT_DEG))))).normalized()
+rod('antena', ant_base + Vector((0, 0, 0.3)), Vector((0, 0, -1)), 1.3, 0.45, 'zloto')      # gniazdo SMA
+rod('antena', ant_base + Vector((0, 0, -1.0)), ant_dir, ANT_LEN, 0.22, 'drut')          # promiennik
+bpy.ops.mesh.primitive_uv_sphere_add(radius=0.32, location=ant_base + Vector((0, 0, -1.0)) + ant_dir * ANT_LEN)
+o = bpy.context.active_object; o.name = 'antena_kulka'; o.data.materials.append(MATS['drut'])
+bpy.ops.object.shade_smooth(); objs['antena'].append(o); base_loc[o.name] = o.location.copy()
+bpy.ops.object.select_all(action='DESELECT')
+GROUPS.insert(7, (['antena'], None, 0, 'antena 433 MHz'))
+TIP_ANCHOR = {'antena'}
 
 # ── światło i świat ──────────────────────────────────────────────────────────
 w = bpy.data.worlds.new('swiat'); sc.world = w; w.use_nodes = True
@@ -247,7 +275,9 @@ for parts, _, dz, label in GROUPS:
         for o in objs.get(p, []):
             pts += [world_to_camera_view(sc, cam, o.matrix_world @ v.co) for v in list(o.data.vertices)[::max(1, len(o.data.vertices) // 300)]]
     xr = max(p.x for p in pts)
-    if set(parts) & TOP_ANCHOR:          # górny prawy róg — linia idzie nad sąsiednią płytką
+    if set(parts) & TIP_ANCHOR:          # koniec anteny — najbardziej wysunięty w prawo punkt
+        y = 1 - max(pts, key=lambda p: p.x).y
+    elif set(parts) & TOP_ANCHOR:          # górny prawy róg — linia idzie nad sąsiednią płytką
         right = [p for p in pts if p.x > xr - 0.02]
         y = 1 - max(p.y for p in right)
     else:

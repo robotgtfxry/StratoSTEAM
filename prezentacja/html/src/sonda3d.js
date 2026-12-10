@@ -16,6 +16,7 @@ const GROUPS = [      // części, materiał, przesunięcie Z [cm] w rozsunięci
   { parts: ['akumulator'], mat: 'bateria', dz: 20, label: 'zasilanie' },
   { parts: ['Bryła1:2'], mat: 'styro', dz: 8, label: 'izolacja' },
   { parts: ['Bryła1'], mat: 'kopula', dz: 0, label: 'obudowa' },
+  { parts: ['antena'], dz: 0, label: 'antena 433 MHz', tip: true },
   { parts: CAM_PARTS, mat: 'pcb', dz: -8, label: 'kamera' },
   { parts: ['Bryła1 (5)', 'Bryła1 (3)'], mat: 'pleksi', dz: -15, label: 'okno' },
   { parts: ['Bryła1 (2)'], mat: 'stojak', dz: -31, label: 'stojak', fadeIn: true },
@@ -26,7 +27,7 @@ const AZIM = -32, TILT = 20, D2R = Math.PI / 180;
 const M = (color, roughness, o = {}) => new THREE.MeshPhysicalMaterial({ color, roughness, ...o });
 const MATS = {
   kopula: M('#eef2f6', 0.32, { clearcoat: 0.4, clearcoatRoughness: 0.2 }),
-  styro: M('#79b8ff', 0.85),
+  styro: M('#f29bbf', 0.85),
   koszyk: M('#f0883e', 0.45),
   bateria: M('#3fb950', 0.35),
   pcb: M('#1a7f37', 0.4),
@@ -40,6 +41,7 @@ const MATS = {
   chip: M('#21262d', 0.35),
   zloto: M('#d4a72c', 0.3, { metalness: 1 }),
   patch: M('#c9a27e', 0.6),
+  drut: M('#d8dee4', 0.35),
 };
 
 function b64(s, T) {
@@ -99,6 +101,24 @@ export function create(canvas, svg, region) {
   box(rp, 5.1, 0.5, 0.85, rx - 1.1, 2.45, EZ + 0.14, 'chip');
   box(rp, 4.8, 0.06, 0.06, rx - 1.1, 2.45, EZ + 0.99, 'zloto');
   meshes.elektronika = el; meshes.rpi5 = rp;
+  // antena ćwierćfalowa 433 MHz (λ/4 ≈ 17,3 cm, u nas skrócona do ~7 cm): z dna obudowy obok okna, w dół, 40° od pionu (w prawo w kadrze)
+  const B = (x, y, z) => new THREE.Vector3(x, z, -y);                 // Blender → three.js
+  const side = B(Math.cos(AZIM * D2R), Math.sin(AZIM * D2R), 0);
+  const base = side.clone().multiplyScalar(9.5).add(B(0, 0, -13));
+  const dir = side.clone().multiplyScalar(Math.sin(40 * D2R)).add(B(0, 0, -Math.cos(40 * D2R))).normalize();
+  const ant = [];
+  const rod = (p0, d, len, r, m) => {
+    const g = new THREE.CylinderGeometry(r, r, len, 24);
+    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d));
+    g.translate(...p0.clone().addScaledVector(d, len / 2).toArray());
+    ant.push(new THREE.Mesh(g, MATS[m]));
+  };
+  const down = new THREE.Vector3(0, -1, 0), p1 = base.clone().add(B(0, 0, -1));
+  rod(base.clone().add(B(0, 0, 0.3)), down, 1.3, 0.45, 'zloto');     // gniazdo SMA
+  rod(p1, dir, 7.0, 0.22, 'drut');                                 // promiennik
+  const tip = new THREE.SphereGeometry(0.32, 16, 12); tip.translate(...p1.clone().addScaledVector(dir, 7.0).toArray());
+  ant.push(new THREE.Mesh(tip, MATS.drut));
+  meshes.antena = ant;
   // w rozsunięciu płytki obracają się do kamery i pochylają, żeby było widać, co na nich jest
   const PIV = { elektronika: new THREE.Vector3(ex, EZ, 0), rpi5: new THREE.Vector3(rx, EZ, 0) };
   const SHIFT = { elektronika: new THREE.Vector3(0, 0, -5), rpi5: new THREE.Vector3(0, 0, 4) };
@@ -165,11 +185,11 @@ export function create(canvas, svg, region) {
     const shown = T >= 1 && now >= labelsAt;
     const pts = lab.map(L => {
       const g = L.g; g.obj.updateMatrixWorld();
-      let xr = -1e9, ysum = 0, ytop = 1e9, n = 0;
+      let xr = -1e9, ysum = 0, ytop = 1e9, n = 0, yr = 0;
       for (const s of g.samples) {
         v.copy(s).applyMatrix4(g.obj.matrixWorld).project(camera);
         const x = region.x + (v.x + 1) / 2 * region.w, y = region.y + (1 - v.y) / 2 * region.h;
-        if (x > xr) xr = x;
+        if (x > xr) { xr = x; yr = y; }
         ysum += y; n++;
       }
       if (g.top) for (const s of g.samples) {         // podpis przy górnej krawędzi prawego brzegu
@@ -177,7 +197,7 @@ export function create(canvas, svg, region) {
         const x = region.x + (v.x + 1) / 2 * region.w, y = region.y + (1 - v.y) / 2 * region.h;
         if (x > xr - 12 && y < ytop) ytop = y;
       }
-      return { L, x: xr + 8, y: g.top ? ytop : ysum / n };
+      return { L, x: xr + 8, y: g.top ? ytop : g.tip ? yr : ysum / n };   // tip: przy samym końcu (antena)
     });
     pts.sort((a, b) => a.y - b.y);
     let prev = -1e9;
